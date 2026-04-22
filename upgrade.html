@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wealth Intelligence System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 20px;
+}
+
+h2 { color: #1e3d2f; }
+
+/* INPUT */
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 6px;
+}
+
+/* BOX */
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: white;
+    padding: 10px;
+    border-left: 5px solid #1e3d2f;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    margin-top: 15px;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 8px;
+}
+th {
+    background: #1e3d2f;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Wealth Intelligence Dashboard</h2>
+<p><i>If you don’t control money, money will control you.</i></p>
+
+<!-- INPUT -->
+<div class="box">
+    <h3>Add Transaction</h3>
+    <input type="date" id="date">
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+    <button onclick="addTransaction()">Add</button>
+</div>
+
+<!-- KPI -->
+<div class="box grid">
+    <div class="card">Income: <strong id="income">0</strong></div>
+    <div class="card">Expenses: <strong id="expenses">0</strong></div>
+    <div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- SMART ALLOCATION -->
+<div class="box">
+    <h3>Smart Allocation</h3>
+    <div class="grid">
+        <div class="card">Production: <strong id="production">0</strong></div>
+        <div class="card">Reserve: <strong id="reserve">0</strong></div>
+        <div class="card">Emergency: <strong id="emergency">0</strong></div>
+        <div class="card">Buffer: <strong id="buffer">0</strong></div>
+    </div>
+</div>
+
+<!-- PROFIT STRUCTURE -->
+<div class="box">
+    <h3>Profit Structure</h3>
+    <div class="grid">
+        <div class="card">Reinvest: <strong id="reinvest">0</strong></div>
+        <div class="card">Savings: <strong id="savings">0</strong></div>
+        <div class="card">Personal: <strong id="personal">0</strong></div>
+        <div class="card">Learning: <strong id="learning">0</strong></div>
+    </div>
+</div>
+
+<!-- CHART -->
+<div class="box">
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- TABLE -->
+<div class="box">
+    <h3>Transactions</h3>
+    <table id="table">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+const ctx = document.getElementById('chart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Income', 'Expenses'],
+        datasets: [{
+            label: 'Finance',
+            data: [0, 0]
+        }]
+    }
+});
+
+function saveData() {
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+}
+
+function addTransaction() {
+    let date = document.getElementById("date").value;
+    let type = document.getElementById("type").value;
+    let source = document.getElementById("source").value;
+    let amount = parseFloat(document.getElementById("amount").value || 0);
+
+    if (!date || !source || amount <= 0) {
+        alert("Fill all fields correctly");
+        return;
+    }
+
+    transactions.push({ date, type, source, amount });
+    saveData();
+    updateUI();
+
+    document.getElementById("source").value = "";
+    document.getElementById("amount").value = "";
+}
+
+function updateUI() {
+    let income = 0;
+    let expenses = 0;
+
+    let table = document.getElementById("table");
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    `;
+
+    transactions.forEach(t => {
+        if (t.type === "income") income += t.amount;
+        else expenses += t.amount;
+
+        let row = table.insertRow();
+        row.insertCell(0).innerText = t.date;
+        row.insertCell(1).innerText = t.type;
+        row.insertCell(2).innerText = t.source;
+        row.insertCell(3).innerText = t.amount.toLocaleString();
+    });
+
+    let profit = income - expenses;
+
+    // KPI
+    document.getElementById("income").innerText = income.toLocaleString();
+    document.getElementById("expenses").innerText = expenses.toLocaleString();
+    document.getElementById("profit").innerText = profit.toLocaleString();
+
+    // SMART ALLOCATION (based on total money flow = income)
+    document.getElementById("production").innerText = (income * 0.65).toLocaleString();
+    document.getElementById("reserve").innerText = (income * 0.20).toLocaleString();
+    document.getElementById("emergency").innerText = (income * 0.10).toLocaleString();
+    document.getElementById("buffer").innerText = (income * 0.05).toLocaleString();
+
+    // PROFIT STRUCTURE (based on PROFIT)
+    if (profit > 0) {
+        document.getElementById("reinvest").innerText = (profit * 0.50).toLocaleString();
+        document.getElementById("savings").innerText = (profit * 0.20).toLocaleString();
+        document.getElementById("personal").innerText = (profit * 0.20).toLocaleString();
+        document.getElementById("learning").innerText = (profit * 0.10).toLocaleString();
+    } else {
+        document.getElementById("reinvest").innerText = 0;
+        document.getElementById("savings").innerText = 0;
+        document.getElementById("personal").innerText = 0;
+        document.getElementById("learning").innerText = 0;
+    }
+
+    // CHART
+    chart.data.datasets[0].data = [income, expenses];
+    chart.update();
+}
+
+updateUI();
+</script>
+
+</body>
+</html>

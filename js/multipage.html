@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Poultry CRUD + Analytics</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {font-family: Arial; margin:0; background:#f4f6f9;}
+header {background:#2e7d32; color:white; padding:15px; text-align:center;}
+.container {padding:20px;}
+.card {background:white; padding:15px; margin-bottom:15px; border-radius:10px;}
+input {padding:8px; margin:5px; width:200px;}
+button {padding:8px 12px; margin:5px; cursor:pointer; border:none; border-radius:5px;}
+.save {background:#2e7d32; color:white;}
+.edit {background:#1565c0; color:white;}
+.delete {background:#c62828; color:white;}
+table {width:100%; border-collapse:collapse; margin-top:10px;}
+th, td {border:1px solid #ddd; padding:8px; text-align:center;}
+th {background:#2e7d32; color:white;}
+canvas {max-width:100%; margin-top:10px;}
+.stats {display:flex; gap:10px; flex-wrap:wrap;}
+.stat-box {flex:1; min-width:150px; background:#fff; padding:10px; border-radius:10px; text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Poultry System + Analytics Dashboard</h2>
+</header>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+<h3>Daily Record</h3>
+<input type="date" id="date">
+<input type="number" id="birds" placeholder="Birds">
+<input type="number" id="feed" placeholder="Feed (kg)">
+<input type="number" id="weight" placeholder="Avg Weight">
+<input type="number" id="cost" placeholder="Cost">
+<br>
+<button class="save" onclick="saveRecord()">Save</button>
+<button onclick="updateRecord()">Update</button>
+</div>
+
+<!-- STATS -->
+<div class="card">
+<h3>Key Analytics</h3>
+<div class="stats">
+<div class="stat-box">Total Birds<br><span id="tBirds">0</span></div>
+<div class="stat-box">Total Feed<br><span id="tFeed">0</span></div>
+<div class="stat-box">Total Cost<br><span id="tCost">0</span></div>
+<div class="stat-box">Avg Weight<br><span id="tWeight">0</span></div>
+<div class="stat-box">FCR<br><span id="tFcr">0</span></div>
+</div>
+</div>
+
+<!-- CHARTS -->
+<div class="card">
+<h3>Performance Charts</h3>
+<canvas id="feedChart"></canvas>
+<canvas id="costChart"></canvas>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+<h3>Records</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Birds</th>
+<th>Feed</th>
+<th>Weight</th>
+<th>Cost</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+let editId = null;
+
+function getData(){
+  return JSON.parse(localStorage.getItem('poultryRecords')) || [];
+}
+
+function saveAll(data){
+  localStorage.setItem('poultryRecords', JSON.stringify(data));
+}
+
+function saveRecord(){
+  let data = getData();
+
+  let record = {
+    id: Date.now(),
+    date: document.getElementById('date').value,
+    birds: Number(document.getElementById('birds').value),
+    feed: Number(document.getElementById('feed').value),
+    weight: Number(document.getElementById('weight').value),
+    cost: Number(document.getElementById('cost').value)
+  };
+
+  data.push(record);
+  saveAll(data);
+  render();
+  clearForm();
+  alert('Saved Successfully!');
+}
+
+function render(){
+  let data = getData();
+  let table = document.getElementById('tableBody');
+  table.innerHTML = '';
+
+  let totalBirds = 0;
+  let totalFeed = 0;
+  let totalCost = 0;
+  let totalWeight = 0;
+
+  data.forEach(item => {
+    totalBirds += item.birds;
+    totalFeed += item.feed;
+    totalCost += item.cost;
+    totalWeight += item.weight;
+
+    table.innerHTML += `
+      <tr>
+        <td>${item.date}</td>
+        <td>${item.birds}</td>
+        <td>${item.feed}</td>
+        <td>${item.weight}</td>
+        <td>${item.cost}</td>
+        <td>
+          <button class='edit' onclick='editRecord(${item.id})'>Edit</button>
+          <button class='delete' onclick='deleteRecord(${item.id})'>Delete</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  let fcr = totalFeed && totalBirds && totalWeight ? (totalFeed / (totalBirds * totalWeight)).toFixed(2) : 0;
+
+  document.getElementById('tBirds').innerText = totalBirds;
+  document.getElementById('tFeed').innerText = totalFeed;
+  document.getElementById('tCost').innerText = totalCost;
+  document.getElementById('tWeight').innerText = (totalWeight / (data.length || 1)).toFixed(2);
+  document.getElementById('tFcr').innerText = fcr;
+
+  drawCharts(data);
+}
+
+function drawCharts(data){
+  let labels = data.map(d => d.date);
+  let feedData = data.map(d => d.feed);
+  let costData = data.map(d => d.cost);
+
+  new Chart(document.getElementById('feedChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Feed Consumption',
+        data: feedData,
+        borderColor: 'green'
+      }]
+    }
+  });
+
+  new Chart(document.getElementById('costChart'), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Cost Trend',
+        data: costData,
+        backgroundColor: 'red'
+      }]
+    }
+  });
+}
+
+function editRecord(id){
+  let data = getData();
+  let record = data.find(r => r.id === id);
+
+  document.getElementById('date').value = record.date;
+  document.getElementById('birds').value = record.birds;
+  document.getElementById('feed').value = record.feed;
+  document.getElementById('weight').value = record.weight;
+  document.getElementById('cost').value = record.cost;
+
+  editId = id;
+}
+
+function updateRecord(){
+  if(!editId) return alert('Select record');
+
+  let data = getData().map(item => {
+    if(item.id === editId){
+      return {
+        id: item.id,
+        date: document.getElementById('date').value,
+        birds: Number(document.getElementById('birds').value),
+        feed: Number(document.getElementById('feed').value),
+        weight: Number(document.getElementById('weight').value),
+        cost: Number(document.getElementById('cost').value)
+      };
+    }
+    return item;
+  });
+
+  saveAll(data);
+  editId = null;
+  render();
+  clearForm();
+}
+
+function deleteRecord(id){
+  let data = getData().filter(item => item.id !== id);
+  saveAll(data);
+  render();
+}
+
+function clearForm(){
+  document.getElementById('date').value='';
+  document.getElementById('birds').value='';
+  document.getElementById('feed').value='';
+  document.getElementById('weight').value='';
+  document.getElementById('cost').value='';
+}
+
+render();
+</script>
+
+</body>
+</html>

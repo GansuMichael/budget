@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- FAVICON + ICON -->
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    background: #1e3d2f;
+    color: white;
+    padding: 10px;
+    gap: 10px;
+}
+
+.header img {
+    width: 40px;
+}
+
+.container {
+    padding: 15px;
+}
+
+/* INPUT */
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+/* BOX */
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+/* SMALL SCREEN */
+@media (max-width: 600px) {
+    .header h2 {
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <img src="gansu-logo.png">
+    <h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- ================= TRANSACTION INPUT ================= -->
+<div class="box">
+    <h3>Transactions</h3>
+
+    <input type="date" id="t_date">
+    <select id="t_type">
+        <option value="investment">Investment</option>
+        <option value="revenue">Revenue</option>
+        <option value="expense">Expense</option>
+    </select>
+    <input type="text" id="t_source" placeholder="Source">
+    <input type="number" id="t_amount" placeholder="Amount">
+
+    <button onclick="addTransaction()">Add Transaction</button>
+
+    <!-- FILTER -->
+    <input type="date" id="t_start">
+    <input type="date" id="t_end">
+    <button onclick="filterTransactions()">Filter</button>
+    <button onclick="resetTransactions()">Reset</button>
+    <button onclick="printSection('transactionTable')">Print</button>
+
+    <table id="transactionTable">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+<!-- ================= RESOURCE PLANNING ================= -->
+<div class="box">
+    <h3>Resource Planning</h3>
+
+    <input type="date" id="r_date">
+    <input type="text" id="r_item" placeholder="Item">
+    <input type="number" id="r_qty" placeholder="Qty">
+    <input type="number" id="r_budget" placeholder="Budget">
+    <input type="number" id="r_actual" placeholder="Actual">
+
+    <button onclick="addPlan()">Add Plan</button>
+
+    <!-- FILTER -->
+    <input type="date" id="r_start">
+    <input type="date" id="r_end">
+    <button onclick="filterPlans()">Filter</button>
+    <button onclick="resetPlans()">Reset</button>
+    <button onclick="printSection('planTable')">Print</button>
+
+    <table id="planTable">
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    </table>
+</div>
+
+</div>
+
+<script>
+
+let transactions = [];
+let plans = [];
+
+/* ================= TRANSACTIONS ================= */
+function addTransaction() {
+
+    let data = {
+        date: t_date.value,
+        type: t_type.value,
+        source: t_source.value,
+        amount: parseFloat(t_amount.value || 0)
+    };
+
+    if (!data.date || !data.source || data.amount <= 0) return;
+
+    transactions.push(data);
+    renderTransactions(transactions);
+}
+
+function renderTransactions(list) {
+
+    let table = document.getElementById("transactionTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    `;
+
+    list.forEach(t => {
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>${t.source}</td>
+            <td>${t.amount}</td>
+        `;
+    });
+}
+
+function filterTransactions() {
+
+    let start = t_start.value;
+    let end = t_end.value;
+
+    let filtered = transactions.filter(t =>
+        (!start || t.date >= start) &&
+        (!end || t.date <= end)
+    );
+
+    renderTransactions(filtered);
+}
+
+function resetTransactions() {
+    transactions = [];
+    renderTransactions(transactions);
+}
+
+/* ================= RESOURCE PLANNING ================= */
+function addPlan() {
+
+    let budget = parseFloat(r_budget.value || 0);
+    let actual = parseFloat(r_actual.value || 0);
+
+    let plan = {
+        date: r_date.value,
+        item: r_item.value,
+        qty: r_qty.value,
+        budget,
+        actual,
+        balance: budget - actual
+    };
+
+    if (!plan.date || !plan.item) return;
+
+    plans.push(plan);
+    renderPlans(plans);
+}
+
+function renderPlans(list) {
+
+    let table = document.getElementById("planTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    `;
+
+    list.forEach(p => {
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${p.date}</td>
+            <td>${p.item}</td>
+            <td>${p.qty}</td>
+            <td>${p.budget}</td>
+            <td>${p.actual}</td>
+            <td>${p.balance}</td>
+        `;
+    });
+}
+
+function filterPlans() {
+
+    let start = r_start.value;
+    let end = r_end.value;
+
+    let filtered = plans.filter(p =>
+        (!start || p.date >= start) &&
+        (!end || p.date <= end)
+    );
+
+    renderPlans(filtered);
+}
+
+function resetPlans() {
+    plans = [];
+    renderPlans(plans);
+}
+
+/* ================= PRINT ================= */
+function printSection(id) {
+
+    let content = document.getElementById(id).outerHTML;
+    let w = window.open();
+
+    w.document.write(`
+        <html>
+        <head><title>Print</title></head>
+        <body>${content}</body>
+        </html>
+    `);
+
+    w.print();
+    w.close();
+}
+
+</script>
+
+</body>
+</html>

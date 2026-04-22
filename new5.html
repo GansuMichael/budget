@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wealth Rule Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 20px;
+}
+
+h2 { color: #1e3d2f; }
+
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-left: 4px solid #1e3d2f;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Wealth Rule Engine System</h2>
+
+<!-- ================= INPUT ================= -->
+<div class="box">
+    <h3>Input Transaction</h3>
+
+    <input type="date" id="date">
+
+    <select id="type">
+        <option value="investment">Investment Income</option>
+        <option value="revenue">Other Revenue</option>
+        <option value="expense">Expense</option>
+    </select>
+
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+
+    <button onclick="addTransaction()">Process</button>
+
+    <!-- FILTER -->
+    <input type="date" id="t_start">
+    <input type="date" id="t_end">
+    <button onclick="filterTransactions()">Filter Transactions</button>
+    <button onclick="resetTransactions()">Reset Transactions</button>
+    <button onclick="printSection('transactionTable')">Print Transactions</button>
+
+    <table id="transactionTable">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+    <div class="card">Investment: <strong id="investmentTotal">0</strong></div>
+    <div class="card">Revenue: <strong id="revenueTotal">0</strong></div>
+    <div class="card">Expenses: <strong id="expenseTotal">0</strong></div>
+    <div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ================= TOTAL CASH ================= -->
+<div class="box">
+    <h3>Total Cash Available</h3>
+    <div class="card">
+        <strong id="cashTotal">0</strong>
+    </div>
+</div>
+
+<!-- ================= ALERT ================= -->
+<div class="box">
+    <div id="alert" class="alert"></div>
+</div>
+
+<!-- ================= INVESTMENT ================= -->
+<div class="box">
+    <h3>Investment Allocation</h3>
+    <div class="grid">
+        <div class="card">Production: <strong id="prod">0</strong></div>
+        <div class="card">Reserve: <strong id="res">0</strong></div>
+        <div class="card">Emergency: <strong id="emg">0</strong></div>
+        <div class="card">Buffer: <strong id="buf">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= PROFIT ================= -->
+<div class="box">
+    <h3>Profit Allocation</h3>
+    <div class="grid">
+        <div class="card">Reinvestment: <strong id="rein">0</strong></div>
+        <div class="card">Savings: <strong id="sav">0</strong></div>
+        <div class="card">Dividend: <strong id="div">0</strong></div>
+        <div class="card">Learning: <strong id="learn">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= RESOURCE PLANNING ================= -->
+<div class="box">
+    <h3>Resource Planning</h3>
+
+    <input type="date" id="r_date">
+    <input type="text" id="r_item" placeholder="Items">
+    <input type="number" id="r_qty" placeholder="Quantity">
+    <input type="number" id="r_budget" placeholder="Budgeted Amount">
+    <input type="number" id="r_actual" placeholder="Actual Amount">
+
+    <button onclick="addPlan()">Add Plan</button>
+
+    <!-- FILTER -->
+    <input type="date" id="r_start">
+    <input type="date" id="r_end">
+    <button onclick="filterPlans()">Filter Plans</button>
+    <button onclick="resetPlans()">Reset Plans</button>
+    <button onclick="printSection('planTable')">Print Plans</button>
+
+    <table id="planTable">
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    </table>
+
+    <h3>Total Budget: <span id="totalBudget">0</span></h3>
+</div>
+
+<script>
+
+let investment = 0, revenue = 0, expense = 0;
+let transactions = [];
+let plans = [];
+
+// ================= TRANSACTION =================
+function addTransaction() {
+
+    let t = {
+        date: date.value,
+        type: type.value,
+        source: source.value,
+        amount: parseFloat(amount.value || 0)
+    };
+
+    if (!t.date || !t.source || t.amount <= 0) return;
+
+    transactions.push(t);
+
+    if (t.type === "investment") investment += t.amount;
+    if (t.type === "revenue") revenue += t.amount;
+    if (t.type === "expense") expense += t.amount;
+
+    renderTransactions(transactions);
+    updateAll();
+}
+
+function renderTransactions(list) {
+
+    let table = transactionTable;
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>`;
+
+    list.forEach(t => {
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>${t.source}</td>
+            <td>${t.amount}</td>`;
+    });
+}
+
+function filterTransactions() {
+    let filtered = transactions.filter(t =>
+        (!t_start.value || t.date >= t_start.value) &&
+        (!t_end.value || t.date <= t_end.value)
+    );
+    renderTransactions(filtered);
+}
+
+function resetTransactions() {
+    transactions = [];
+    investment = revenue = expense = 0;
+    renderTransactions([]);
+    updateAll();
+}
+
+// ================= RESOURCE =================
+function addPlan() {
+
+    let p = {
+        date: r_date.value,
+        item: r_item.value,
+        qty: r_qty.value,
+        budget: parseFloat(r_budget.value || 0),
+        actual: parseFloat(r_actual.value || 0)
+    };
+
+    if (!p.date || !p.item) return;
+
+    p.balance = p.budget - p.actual;
+
+    plans.push(p);
+    renderPlans(plans);
+    updateAll();
+}
+
+function renderPlans(list) {
+
+    let table = planTable;
+    let total = 0;
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>`;
+
+    list.forEach(p => {
+        total += p.budget;
+
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${p.date}</td>
+            <td>${p.item}</td>
+            <td>${p.qty}</td>
+            <td>${p.budget}</td>
+            <td>${p.actual}</td>
+            <td>${p.balance}</td>`;
+    });
+
+    totalBudget.innerText = total;
+}
+
+function filterPlans() {
+    let filtered = plans.filter(p =>
+        (!r_start.value || p.date >= r_start.value) &&
+        (!r_end.value || p.date <= r_end.value)
+    );
+    renderPlans(filtered);
+}
+
+function resetPlans() {
+    plans = [];
+    renderPlans([]);
+    totalBudget.innerText = 0;
+}
+
+// ================= CALC =================
+function updateAll() {
+
+    let profit = revenue - expense;
+
+    investmentTotal.innerText = investment;
+    revenueTotal.innerText = revenue;
+    expenseTotal.innerText = expense;
+    profit.innerText = profit;
+
+    prod.innerText = investment * 0.65;
+    res.innerText = investment * 0.20;
+    emg.innerText = investment * 0.10;
+    buf.innerText = investment * 0.05;
+
+    if (profit > 0) {
+        rein.innerText = profit * 0.40;
+        sav.innerText = profit * 0.10;
+        div.innerText = profit * 0.40;
+        learn.innerText = profit * 0.10;
+    }
+
+    let cash =
+        parseFloat(sav.innerText || 0) +
+        parseFloat(learn.innerText || 0) +
+        parseFloat(emg.innerText || 0) +
+        parseFloat(buf.innerText || 0) +
+        parseFloat(res.innerText || 0) +
+        parseFloat(prod.innerText || 0) +
+        parseFloat(rein.innerText || 0);
+
+    cashTotal.innerText = cash;
+
+    let totalBudgetVal = plans.reduce((s,p)=>s+p.budget,0);
+
+    alert.innerText = totalBudgetVal > cash ?
+        "⚠️ YOU ARE BUDGETING ABOVE AVAILABLE CASH" : "";
+}
+
+// ================= PRINT =================
+function printSection(id) {
+    let content = document.getElementById(id).outerHTML;
+    let w = window.open();
+    w.document.write(content);
+    w.print();
+    w.close();
+}
+
+</script>
+
+</body>
+</html>

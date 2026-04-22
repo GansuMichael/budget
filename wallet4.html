@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0; }
+.header { display:flex; align-items:center; background:#1e3d2f; color:white; padding:10px; gap:10px; }
+.header img { width:40px; }
+
+.container { padding:15px; }
+
+.box { background:white; padding:15px; margin-top:15px; border-radius:10px; }
+
+input, select, button {
+    padding:10px; margin:5px 0; width:100%;
+}
+
+button { background:#1e3d2f; color:white; border:none; cursor:pointer; }
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:10px;
+}
+
+.card { padding:10px; border-left:4px solid #1e3d2f; }
+
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { padding:6px; border-bottom:1px solid #ddd; }
+th { background:#1e3d2f; color:white; }
+
+canvas {
+    width:100%;
+    max-height:250px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="gansu-logo.png">
+<h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- ================= TRANSACTION ================= -->
+<div class="box">
+<h3>Add Transaction</h3>
+
+<input type="date" id="date">
+<select id="type">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+</select>
+
+<input type="text" id="source" placeholder="Source">
+<input type="number" id="amount" placeholder="Amount">
+
+<button onclick="addTransaction()">Add</button>
+
+<table id="transactionTable"></table>
+</div>
+
+<!-- ================= WALLET ================= -->
+<div class="box">
+<h3>Wallet Actions</h3>
+
+<select id="walletType">
+<option value="production">Production</option>
+<option value="reserve">Reserve</option>
+<option value="emergency">Emergency</option>
+<option value="buffer">Buffer</option>
+<option value="reinvestment">Reinvestment</option>
+<option value="savings">Savings</option>
+<option value="dividend">Dividend</option>
+<option value="learning">Learning</option>
+</select>
+
+<input type="number" id="walletAmount" placeholder="Amount">
+
+<button onclick="spend()">Spend</button>
+<button onclick="transfer()">Transfer</button>
+
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+<div class="card">Cash: <strong id="cash">0</strong></div>
+<div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ================= WALLET DISPLAY ================= -->
+<div class="box grid" id="walletView"></div>
+
+<!-- ================= CHARTS ================= -->
+<div class="box">
+<h3>Wallet Distribution</h3>
+<canvas id="walletChart"></canvas>
+</div>
+
+<div class="box">
+<h3>Cash Flow</h3>
+<canvas id="cashChart"></canvas>
+</div>
+
+<!-- ================= WALLET HISTORY ================= -->
+<div class="box">
+<h3>Wallet History</h3>
+<table id="historyTable"></table>
+</div>
+
+</div>
+
+<script>
+
+// ================= STORAGE =================
+let transactions = JSON.parse(localStorage.getItem("t")||"[]");
+let wallets = JSON.parse(localStorage.getItem("w")||JSON.stringify({
+production:0,reserve:0,emergency:0,buffer:0,
+reinvestment:0,savings:0,dividend:0,learning:0
+}));
+let history = JSON.parse(localStorage.getItem("h")||"[]");
+
+function save(){
+localStorage.setItem("t",JSON.stringify(transactions));
+localStorage.setItem("w",JSON.stringify(wallets));
+localStorage.setItem("h",JSON.stringify(history));
+}
+
+// ================= TRANSACTION =================
+function addTransaction(){
+
+let t = {
+date:date.value,
+type:type.value,
+source:source.value,
+amount:parseFloat(amount.value||0)
+};
+
+if(!t.date || t.amount<=0) return;
+
+transactions.push(t);
+
+// ===== INVESTMENT =====
+if(t.type==="investment"){
+wallets.production += t.amount*0.65;
+wallets.reserve += t.amount*0.20;
+wallets.emergency += t.amount*0.10;
+wallets.buffer += t.amount*0.05;
+}
+
+// ===== REVENUE / EXPENSE =====
+if(t.type==="revenue") wallets.revenue = (wallets.revenue||0)+t.amount;
+if(t.type==="expense") wallets.expense = (wallets.expense||0)+t.amount;
+
+// ===== PROFIT =====
+let profit = (wallets.revenue||0) - (wallets.expense||0);
+
+if(profit>0){
+wallets.reinvestment = profit*0.40;
+wallets.savings = profit*0.10;
+wallets.dividend = profit*0.40;
+wallets.learning = profit*0.10;
+}
+
+save();
+render();
+}
+
+// ================= WALLET ACTION =================
+function spend(){
+
+let w = walletType.value;
+let amt = parseFloat(walletAmount.value||0);
+
+if(wallets[w] < amt) return alert("No balance");
+
+wallets[w] -= amt;
+
+history.push({
+date:new Date().toLocaleDateString(),
+action:"Spend",
+wallet:w,
+amount:amt
+});
+
+save();
+render();
+}
+
+function transfer(){
+
+let from = walletType.value;
+let to = prompt("Enter destination wallet");
+
+let amt = parseFloat(walletAmount.value||0);
+
+if(!wallets[to]) return alert("Invalid wallet");
+if(wallets[from] < amt) return alert("No balance");
+
+wallets[from] -= amt;
+wallets[to] += amt;
+
+history.push({
+date:new Date().toLocaleDateString(),
+action:"Transfer",
+wallet:from+"→"+to,
+amount:amt
+});
+
+save();
+render();
+}
+
+// ================= RENDER =================
+function render(){
+
+// ===== TABLE =====
+transactionTable.innerHTML="<tr><th>Date</th><th>Type</th><th>Amount</th></tr>";
+transactions.forEach(t=>{
+let r=transactionTable.insertRow();
+r.innerHTML=`<td>${t.date}</td><td>${t.type}</td><td>${t.amount}</td>`;
+});
+
+// ===== WALLET VIEW =====
+walletView.innerHTML="";
+Object.keys(wallets).forEach(k=>{
+if(typeof wallets[k]!=="number") return;
+walletView.innerHTML += `<div class="card">${k}: ${wallets[k].toFixed(2)}</div>`;
+});
+
+// ===== CASH =====
+let cash = Object.values(wallets)
+.filter(v=>typeof v==="number")
+.reduce((a,b)=>a+b,0);
+
+document.getElementById("cash").innerText = cash.toFixed(2);
+
+// ===== PROFIT =====
+let profit = (wallets.revenue||0)-(wallets.expense||0);
+document.getElementById("profit").innerText = profit.toFixed(2);
+
+// ===== HISTORY =====
+historyTable.innerHTML="<tr><th>Date</th><th>Action</th><th>Wallet</th><th>Amount</th></tr>";
+history.forEach(h=>{
+let r=historyTable.insertRow();
+r.innerHTML=`<td>${h.date}</td><td>${h.action}</td><td>${h.wallet}</td><td>${h.amount}</td>`;
+});
+
+// ===== CHARTS =====
+drawWalletChart();
+drawCashChart();
+}
+
+// ================= CHARTS =================
+function drawWalletChart(){
+
+let ctx = document.getElementById("walletChart").getContext("2d");
+ctx.clearRect(0,0,400,300);
+
+let data = Object.values(wallets).filter(v=>typeof v==="number");
+let total = data.reduce((a,b)=>a+b,0);
+
+let start=0;
+data.forEach(val=>{
+let slice = (val/total)*2*Math.PI;
+ctx.beginPath();
+ctx.moveTo(150,100);
+ctx.arc(150,100,80,start,start+slice);
+ctx.fill();
+start+=slice;
+});
+}
+
+function drawCashChart(){
+
+let ctx = document.getElementById("cashChart").getContext("2d");
+ctx.clearRect(0,0,400,300);
+
+transactions.forEach((t,i)=>{
+ctx.fillRect(i*10,200-t.amount/10,8,t.amount/10);
+});
+}
+
+// ================= INIT =================
+render();
+
+</script>
+
+</body>
+</html>

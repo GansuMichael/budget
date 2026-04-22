@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0;}
+.header {display:flex;align-items:center;background:#1e3d2f;color:white;padding:10px;}
+.header img{width:40px;margin-right:10px;}
+.container{padding:15px;}
+.box{background:white;padding:15px;margin-top:15px;border-radius:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+input,select,button{padding:10px;margin:5px 0;width:100%;}
+button{background:#1e3d2f;color:white;border:none;cursor:pointer;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{padding:8px;border-bottom:1px solid #ddd;}
+th{background:#1e3d2f;color:white;}
+.total{font-weight:bold;background:#eee;}
+.alert{color:red;font-weight:bold;}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="gansu-logo.png">
+<h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- ================= TRANSACTION ================= -->
+<div class="box">
+<h3>Transactions</h3>
+
+<input type="date" id="t_date">
+
+<select id="t_type" onchange="toggleSubtype()">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+</select>
+
+<select id="t_subtype">
+<option value="cash">Cash Sales</option>
+<option value="credit">Credit Sales</option>
+</select>
+
+<input type="text" id="t_source" placeholder="Source">
+<input type="number" id="t_amount" placeholder="Amount">
+
+<button onclick="addTransaction()">Add</button>
+
+<input type="date" id="t_start">
+<input type="date" id="t_end">
+<button onclick="filterTransactions()">Filter</button>
+<button onclick="printSection('transactionTable')">Print</button>
+
+<table id="transactionTable"></table>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+<div>Investment: <b id="investmentTotal">0</b></div>
+<div>Revenue: <b id="revenueTotal">0</b></div>
+<div>Expenses: <b id="expenseTotal">0</b></div>
+<div>Profit: <b id="profit">0</b></div>
+</div>
+
+<!-- ================= CASH ================= -->
+<div class="box">
+<h3>Total Cash</h3>
+<b id="cashTotal">0</b>
+</div>
+
+<div class="box alert" id="alert"></div>
+
+<!-- ================= RESOURCE ================= -->
+<div class="box">
+<h3>Resource Planning</h3>
+
+<input type="date" id="r_date">
+<input type="text" id="r_item" placeholder="Item">
+<input type="number" id="r_qty" placeholder="Qty">
+<input type="number" id="r_budget" placeholder="Budget">
+<input type="number" id="r_actual" placeholder="Actual">
+<input type="number" id="r_credit" placeholder="Credit Purchase">
+
+<button onclick="addPlan()">Add Plan</button>
+
+<table id="planTable"></table>
+</div>
+
+<!-- ================= RECEIVABLE ================= -->
+<div class="box">
+<h3>Receivables (Credit Sales)</h3>
+<table id="receivableTable"></table>
+</div>
+
+<!-- ================= PAYABLE ================= -->
+<div class="box">
+<h3>Payables (Credit Purchases)</h3>
+<table id="payableTable"></table>
+</div>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")||"[]");
+let plans = JSON.parse(localStorage.getItem("plans")||"[]");
+
+/* ================= SAVE ================= */
+function save(){
+localStorage.setItem("transactions",JSON.stringify(transactions));
+localStorage.setItem("plans",JSON.stringify(plans));
+}
+
+/* ================= TOGGLE ================= */
+function toggleSubtype(){
+t_subtype.style.display = t_type.value==="revenue" ? "block":"none";
+}
+
+/* ================= ADD TRANSACTION ================= */
+function addTransaction(){
+
+let t={
+date:t_date.value,
+type:t_type.value,
+subtype:t_subtype.value,
+source:t_source.value,
+amount:+t_amount.value
+};
+
+if(!t.date||!t.source||t.amount<=0) return;
+
+transactions.push(t);
+save();
+updateAll();
+renderTransactions();
+}
+
+/* ================= CALCULATE ================= */
+function calculate(){
+
+let investment=0, cashSales=0, creditSales=0, expense=0;
+
+transactions.forEach(t=>{
+if(t.type==="investment") investment+=t.amount;
+
+if(t.type==="revenue"){
+if(t.subtype==="cash") cashSales+=t.amount;
+if(t.subtype==="credit") creditSales+=t.amount;
+}
+
+if(t.type==="expense") expense+=t.amount;
+});
+
+let revenue = cashSales + creditSales;
+let profit = revenue - expense;
+
+return {investment,cashSales,creditSales,revenue,expense,profit};
+}
+
+/* ================= TRANSACTION TABLE ================= */
+function renderTransactions(list=transactions){
+
+let table=transactionTable;
+let total=0;
+
+table.innerHTML=`<tr>
+<th>Date</th><th>Type</th><th>Subtype</th><th>Source</th><th>Amount</th>
+</tr>`;
+
+list.forEach(t=>{
+total+=t.amount;
+let r=table.insertRow();
+r.innerHTML=`<td>${t.date}</td><td>${t.type}</td><td>${t.subtype||""}</td><td>${t.source}</td><td>${t.amount}</td>`;
+});
+
+let tr=table.insertRow();
+tr.className="total";
+tr.innerHTML=`<td colspan="4">TOTAL</td><td>${total}</td>`;
+}
+
+/* ================= FILTER ================= */
+function filterTransactions(){
+let f=transactions.filter(t=>
+(!t_start.value||t.date>=t_start.value)&&
+(!t_end.value||t.date<=t_end.value)
+);
+renderTransactions(f);
+}
+
+/* ================= RESOURCE ================= */
+function addPlan(){
+
+let p={
+date:r_date.value,
+item:r_item.value,
+qty:r_qty.value,
+budget:+r_budget.value,
+actual:+r_actual.value,
+credit:+r_credit.value
+};
+
+if(!p.date||!p.item) return;
+
+p.balance = p.budget - p.actual;
+
+if(p.actual>p.budget) p.status="Over Budget";
+else if(p.actual===p.budget) p.status="Paid";
+else if(p.credit>0) p.status="Pending";
+else p.status="Ongoing";
+
+plans.push(p);
+save();
+renderPlans();
+updateAll();
+}
+
+/* ================= PLAN TABLE ================= */
+function renderPlans(){
+
+let table=planTable;
+let totalB=0,totalA=0,totalC=0;
+
+table.innerHTML=`<tr>
+<th>Date</th><th>Item</th><th>Qty</th>
+<th>Budget</th><th>Actual</th><th>Credit</th>
+<th>Balance</th><th>Status</th>
+</tr>`;
+
+plans.forEach(p=>{
+totalB+=p.budget;
+totalA+=p.actual;
+totalC+=p.credit;
+
+let r=table.insertRow();
+r.innerHTML=`<td>${p.date}</td><td>${p.item}</td><td>${p.qty}</td>
+<td>${p.budget}</td><td>${p.actual}</td><td>${p.credit}</td>
+<td>${p.balance}</td><td>${p.status}</td>`;
+});
+
+let tr=table.insertRow();
+tr.className="total";
+tr.innerHTML=`<td colspan="3">TOTAL</td>
+<td>${totalB}</td><td>${totalA}</td><td>${totalC}</td>
+<td></td><td></td>`;
+}
+
+/* ================= RECEIVABLE ================= */
+function renderReceivables(){
+
+let table=receivableTable;
+let total=0;
+
+table.innerHTML=`<tr><th>Date</th><th>Source</th><th>Amount</th></tr>`;
+
+transactions.forEach(t=>{
+if(t.subtype==="credit"){
+total+=t.amount;
+let r=table.insertRow();
+r.innerHTML=`<td>${t.date}</td><td>${t.source}</td><td>${t.amount}</td>`;
+}
+});
+
+table.innerHTML+=`<tr class="total"><td colspan="2">TOTAL</td><td>${total}</td></tr>`;
+}
+
+/* ================= PAYABLE ================= */
+function renderPayables(){
+
+let table=payableTable;
+let total=0;
+
+table.innerHTML=`<tr><th>Date</th><th>Item</th><th>Credit</th></tr>`;
+
+plans.forEach(p=>{
+if(p.credit>0){
+total+=p.credit;
+let r=table.insertRow();
+r.innerHTML=`<td>${p.date}</td><td>${p.item}</td><td>${p.credit}</td>`;
+}
+});
+
+table.innerHTML+=`<tr class="total"><td colspan="2">TOTAL</td><td>${total}</td></tr>`;
+}
+
+/* ================= UPDATE ================= */
+function updateAll(){
+
+let d=calculate();
+
+investmentTotal.innerText=d.investment;
+revenueTotal.innerText=d.revenue;
+expenseTotal.innerText=d.expense;
+profit.innerText=d.profit;
+
+// REAL CASH (IMPORTANT)
+let cash = d.cashSales;
+cashTotal.innerText=cash;
+
+// ALERT
+let totalBudget=plans.reduce((s,p)=>s+p.budget,0);
+alert.innerText = totalBudget>cash ? "⚠️ Budget exceeds available cash" : "";
+
+renderReceivables();
+renderPayables();
+save();
+}
+
+/* ================= PRINT ================= */
+function printSection(id){
+let w=window.open();
+w.document.write(document.getElementById(id).outerHTML);
+w.print();
+w.close();
+}
+
+/* ================= INIT ================= */
+renderTransactions();
+renderPlans();
+updateAll();
+
+</script>
+
+</body>
+</html>

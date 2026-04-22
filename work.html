@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Full Poultry Business System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0}
+nav{background:#2e7d32;padding:10px;display:flex;gap:10px}
+nav button{background:#1b5e20;color:#fff;border:none;padding:10px;border-radius:5px;cursor:pointer}
+section{display:none;padding:20px}
+.active{display:block}
+.card{background:#fff;padding:15px;margin-bottom:15px;border-radius:10px}
+input{padding:8px;margin:5px;width:160px}
+button.action{background:#2e7d32;color:#fff;border:none;padding:8px 12px;border-radius:5px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#2e7d32;color:#fff}
+</style>
+</head>
+<body>
+
+<nav>
+<button onclick="showPage('dashboard')">Dashboard</button>
+<button onclick="showPage('records')">Records</button>
+<button onclick="showPage('sales')">Sales</button>
+<button onclick="showPage('expenses')">Expenses</button>
+<button onclick="showPage('payroll')">Payroll</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="active">
+<div class="card">
+<h3>Business Summary</h3>
+<p>Total Feed: <span id="dFeed">0</span></p>
+<p>Total Cost: <span id="dCost">0</span></p>
+<p>Total Sales: <span id="dSales">0</span></p>
+<p>Profit: <span id="dProfit">0</span></p>
+<p>FCR: <span id="dFcr">0</span></p>
+</div>
+<canvas id="chart"></canvas>
+</section>
+
+<!-- RECORDS -->
+<section id="records">
+<div class="card">
+<h3>Add Poultry Record</h3>
+<input id="birds" placeholder="Birds">
+<input id="feed" placeholder="Feed">
+<input id="weight" placeholder="Weight">
+<input id="cost" placeholder="Cost">
+<button class="action" onclick="addRecord()">Add</button>
+</div>
+<div class="card">
+<table><thead><tr><th>Birds</th><th>Feed</th><th>Weight</th><th>Cost</th></tr></thead>
+<tbody id="recordTable"></tbody></table>
+</div>
+</section>
+
+<!-- SALES -->
+<section id="sales">
+<div class="card">
+<h3>Add Sale</h3>
+<input id="saleAmount" placeholder="Amount">
+<button class="action" onclick="addSale()">Add</button>
+</div>
+<ul id="salesList"></ul>
+</section>
+
+<!-- EXPENSES -->
+<section id="expenses">
+<div class="card">
+<h3>Add Expense</h3>
+<input id="expenseAmount" placeholder="Amount">
+<button class="action" onclick="addExpense()">Add</button>
+</div>
+<ul id="expenseList"></ul>
+</section>
+
+<!-- PAYROLL -->
+<section id="payroll">
+<div class="card">
+<h3>Add Salary</h3>
+<input id="salary" placeholder="Salary">
+<button class="action" onclick="addSalary()">Add</button>
+</div>
+<ul id="salaryList"></ul>
+</section>
+
+</body>
+</html>

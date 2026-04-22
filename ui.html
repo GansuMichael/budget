@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wealth Dashboard</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    background: #f4f6f9;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 240px;
+    background: #1e3d2f;
+    color: white;
+    height: 100vh;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    margin-bottom: 30px;
+}
+
+.sidebar a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    margin: 12px 0;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.sidebar a:hover {
+    background: #2e5c45;
+}
+
+/* MAIN */
+.main {
+    flex: 1;
+    padding: 20px;
+}
+
+/* TOP NAV */
+.topnav {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.topnav input {
+    padding: 10px;
+    width: 250px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+/* KPI CARDS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+.card h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.card p {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+/* CHART PLACEHOLDER */
+.chart {
+    background: white;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 12px;
+    height: 250px;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+tr:nth-child(even) {
+    background: #f2f2f2;
+}
+
+/* ALERT */
+.alert {
+    margin-top: 20px;
+    padding: 15px;
+    background: #ffe0e0;
+    color: #a33;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h2>💼 WealthOS</h2>
+    <a href="#">Dashboard</a>
+    <a href="#">Income Streams</a>
+    <a href="#">Expenses</a>
+    <a href="#">Agribusiness</a>
+    <a href="#">Digital Products</a>
+    <a href="#">Investments</a>
+    <a href="#">Assets</a>
+    <a href="#">Staff</a>
+    <a href="#">Alerts</a>
+    <a href="#">Settings</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <!-- TOP NAV -->
+    <div class="topnav">
+        <input type="text" placeholder="Search...">
+        <div>🔔 👤 Admin</div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="cards">
+        <div class="card">
+            <h3>Total Income</h3>
+            <p id="income">0</p>
+        </div>
+        <div class="card">
+            <h3>Total Expenses</h3>
+            <p id="expenses">0</p>
+        </div>
+        <div class="card">
+            <h3>Net Profit</h3>
+            <p id="profit">0</p>
+        </div>
+        <div class="card">
+            <h3>Investments</h3>
+            <p>4 Active</p>
+        </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart">
+        📊 Chart Coming Soon (Next step: Chart.js integration)
+    </div>
+
+    <!-- ALERT -->
+    <div class="alert">
+        ⚠️ Alert: Feed cost increasing — review expenses!
+    </div>
+
+    <!-- TRANSACTION TABLE -->
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+        <tr>
+            <td>2026-04-16</td>
+            <td>Income</td>
+            <td>Poultry Sales</td>
+            <td>₦150,000</td>
+        </tr>
+        <tr>
+            <td>2026-04-16</td>
+            <td>Expense</td>
+            <td>Feed Purchase</td>
+            <td>₦50,000</td>
+        </tr>
+    </table>
+
+</div>
+
+<script>
+// SAMPLE DATA
+let income = 150000;
+let expenses = 50000;
+let profit = income - expenses;
+
+// DISPLAY DATA
+document.getElementById("income").innerText = income.toLocaleString();
+document.getElementById("expenses").innerText = expenses.toLocaleString();
+document.getElementById("profit").innerText = profit.toLocaleString();
+</script>
+
+</body>
+</html>

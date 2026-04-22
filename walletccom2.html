@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0;}
+.header {display:flex;align-items:center;background:#1e3d2f;color:white;padding:10px;gap:10px;}
+.header img{width:40px;}
+.container{padding:15px;}
+.box{background:white;padding:15px;margin-top:15px;border-radius:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+input,select,button{padding:10px;margin:5px 0;width:100%;}
+button{background:#1e3d2f;color:white;border:none;cursor:pointer;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:8px;border-bottom:1px solid #ddd;}
+th{background:#1e3d2f;color:white;}
+.alert{color:red;font-weight:bold;}
+canvas{width:100%;max-height:300px;}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="gansu-logo.png">
+<h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- TRANSACTION -->
+<div class="box">
+<h3>Transactions</h3>
+
+<input type="date" id="t_date">
+<select id="t_type">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+</select>
+<input type="text" id="t_source" placeholder="Source">
+<input type="number" id="t_amount" placeholder="Amount">
+<button onclick="addTransaction()">Add</button>
+
+<input type="date" id="t_start">
+<input type="date" id="t_end">
+<button onclick="filterTransactions()">Filter</button>
+<button onclick="printSection('transactionTable')">Print</button>
+
+<table id="transactionTable"></table>
+</div>
+
+<!-- SUMMARY -->
+<div class="box grid">
+<div>Investment: <b id="investmentTotal">0</b></div>
+<div>Revenue: <b id="revenueTotal">0</b></div>
+<div>Expenses: <b id="expenseTotal">0</b></div>
+<div>Profit: <b id="profit">0</b></div>
+</div>
+
+<!-- CASH -->
+<div class="box">
+<h3>Total Cash</h3>
+<b id="cashTotal">0</b>
+</div>
+
+<div class="box alert" id="alert"></div>
+
+<!-- WALLETS -->
+<div class="box grid">
+<div>Production: <b id="prod">0</b></div>
+<div>Reserve: <b id="res">0</b></div>
+<div>Emergency: <b id="emg">0</b></div>
+<div>Buffer: <b id="buf">0</b></div>
+<div>Reinvestment: <b id="rein">0</b></div>
+<div>Savings: <b id="sav">0</b></div>
+<div>Dividend: <b id="div">0</b></div>
+<div>Learning: <b id="learn">0</b></div>
+</div>
+
+<!-- CHARTS -->
+<div class="box">
+<h3>Financial Analytics</h3>
+<canvas id="financeChart"></canvas>
+</div>
+
+<div class="box">
+<h3>Wallet Distribution</h3>
+<canvas id="walletChart"></canvas>
+</div>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")||"[]");
+
+let wallets = JSON.parse(localStorage.getItem("wallets")||JSON.stringify({
+production:0,reserve:0,emergency:0,buffer:0,
+reinvestment:0,savings:0,dividend:0,learning:0
+}));
+
+function save(){
+localStorage.setItem("transactions",JSON.stringify(transactions));
+localStorage.setItem("wallets",JSON.stringify(wallets));
+}
+
+/* ADD TRANSACTION */
+function addTransaction(){
+
+let t={
+date:t_date.value,
+type:t_type.value,
+source:t_source.value,
+amount:parseFloat(t_amount.value||0)
+};
+
+if(!t.date||!t.source||t.amount<=0) return;
+
+transactions.push(t);
+
+// INVESTMENT
+if(t.type==="investment"){
+wallets.production+=t.amount*0.65;
+wallets.reserve+=t.amount*0.20;
+wallets.emergency+=t.amount*0.10;
+wallets.buffer+=t.amount*0.05;
+}
+
+// SAVE FIRST
+save();
+
+// UPDATE AFTER SAVE
+updateAll();
+renderTransactions();
+}
+
+/* CALC ENGINE (FIXED LOGIC) */
+function calculate(){
+
+let investment=0, revenue=0, expense=0;
+
+transactions.forEach(t=>{
+if(t.type==="investment") investment+=t.amount;
+if(t.type==="revenue") revenue+=t.amount;
+if(t.type==="expense") expense+=t.amount;
+});
+
+let profit = revenue - expense;
+
+// RESET PROFIT WALLETS
+wallets.reinvestment = 0;
+wallets.savings = 0;
+wallets.dividend = 0;
+wallets.learning = 0;
+
+if(profit>0){
+wallets.reinvestment = profit*0.40;
+wallets.savings = profit*0.10;
+wallets.dividend = profit*0.40;
+wallets.learning = profit*0.10;
+}
+
+return {investment,revenue,expense,profit};
+}
+
+/* RENDER TRANSACTION */
+function renderTransactions(list=transactions){
+
+let table=transactionTable;
+let total=0;
+
+table.innerHTML=`<tr>
+<th>Date</th><th>Type</th><th>Source</th><th>Amount</th>
+</tr>`;
+
+list.forEach(t=>{
+total+=t.amount;
+let r=table.insertRow();
+r.innerHTML=`<td>${t.date}</td><td>${t.type}</td><td>${t.source}</td><td>${t.amount}</td>`;
+});
+
+// TOTAL ROW
+let tr=table.insertRow();
+tr.innerHTML=`<td colspan="3"><b>TOTAL</b></td><td><b>${total}</b></td>`;
+}
+
+/* FILTER */
+function filterTransactions(){
+let filtered=transactions.filter(t=>
+(!t_start.value||t.date>=t_start.value)&&
+(!t_end.value||t.date<=t_end.value)
+);
+renderTransactions(filtered);
+}
+
+/* UPDATE */
+function updateAll(){
+
+let data = calculate();
+
+investmentTotal.innerText=data.investment;
+revenueTotal.innerText=data.revenue;
+expenseTotal.innerText=data.expense;
+profit.innerText=data.profit;
+
+// DISPLAY WALLETS
+prod.innerText=wallets.production;
+res.innerText=wallets.reserve;
+emg.innerText=wallets.emergency;
+buf.innerText=wallets.buffer;
+
+rein.innerText=wallets.reinvestment;
+sav.innerText=wallets.savings;
+div.innerText=wallets.dividend;
+learn.innerText=wallets.learning;
+
+// TOTAL CASH
+let cash =
+wallets.production+
+wallets.reserve+
+wallets.emergency+
+wallets.buffer+
+wallets.reinvestment+
+wallets.savings+
+wallets.learning;
+
+cashTotal.innerText=cash;
+
+// ALERT
+alert.innerText = data.profit<0 ? "⚠️ You are running at a loss" : "";
+
+// DRAW CHARTS
+drawCharts(data);
+save();
+}
+
+/* CHARTS */
+function drawCharts(data){
+
+let c = document.getElementById("financeChart");
+let ctx = c.getContext("2d");
+ctx.clearRect(0,0,c.width,c.height);
+
+// BAR CHART
+let values=[data.investment,data.revenue,data.expense,data.profit];
+let labels=["Investment","Revenue","Expense","Profit"];
+
+let max=Math.max(...values,1);
+let w=50;
+
+values.forEach((v,i)=>{
+let h=(v/max)*200;
+ctx.fillRect(i*80+30,250-h,w,h);
+ctx.fillText(labels[i],i*80+30,270);
+ctx.fillText(v,i*80+30,240-h);
+});
+
+// WALLET PIE (simple bars)
+let wctx=document.getElementById("walletChart").getContext("2d");
+wctx.clearRect(0,0,300,300);
+
+let vals=Object.values(wallets);
+let total=vals.reduce((s,v)=>s+v,0)||1;
+
+vals.forEach((v,i)=>{
+let h=(v/total)*200;
+wctx.fillRect(i*30+10,250-h,20,h);
+});
+}
+
+/* PRINT */
+function printSection(id){
+let content=document.getElementById(id).outerHTML;
+let w=window.open();
+w.document.write(content);
+w.print();
+w.close();
+}
+
+/* INIT */
+renderTransactions();
+updateAll();
+
+</script>
+
+</body>
+</html>

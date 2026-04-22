@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Wealth System</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 20px;
+}
+
+h2 {
+    color: #1e3d2f;
+}
+
+/* FORM */
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+/* BOX */
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    border-left: 5px solid #1e3d2f;
+}
+
+strong {
+    color: #1e3d2f;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Smart Wealth Allocation System</h2>
+<p><i>If you don’t control money, money will control you.</i></p>
+
+<!-- INPUT -->
+<div class="box">
+    <h3>Add Transaction</h3>
+    <input type="date" id="date">
+    
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+
+    <button onclick="processMoney()">Process</button>
+</div>
+
+<!-- RESULTS -->
+<div class="box">
+    <h3>Smart Allocation</h3>
+    <div class="grid">
+        <div class="card">Production: <strong id="production">0</strong></div>
+        <div class="card">Reserve: <strong id="reserve">0</strong></div>
+        <div class="card">Emergency: <strong id="emergency">0</strong></div>
+        <div class="card">Buffer: <strong id="buffer">0</strong></div>
+    </div>
+</div>
+
+<div class="box">
+    <h3>Profit Structure</h3>
+    <div class="grid">
+        <div class="card">Reinvestment: <strong id="reinvest">0</strong></div>
+        <div class="card">Savings: <strong id="savings">0</strong></div>
+        <div class="card">Personal: <strong id="personal">0</strong></div>
+        <div class="card">Learning: <strong id="learning">0</strong></div>
+    </div>
+</div>
+
+<script>
+
+function processMoney() {
+    let amount = parseFloat(document.getElementById("amount").value || 0);
+    let type = document.getElementById("type").value;
+
+    if (amount <= 0) {
+        alert("Enter valid amount");
+        return;
+    }
+
+    // SMART ALLOCATION RULE (apply to all money)
+    let production = amount * 0.65;
+    let reserve = amount * 0.20;
+    let emergency = amount * 0.10;
+    let buffer = amount * 0.05;
+
+    document.getElementById("production").innerText = production.toLocaleString();
+    document.getElementById("reserve").innerText = reserve.toLocaleString();
+    document.getElementById("emergency").innerText = emergency.toLocaleString();
+    document.getElementById("buffer").innerText = buffer.toLocaleString();
+
+    // PROFIT STRUCTURE (ONLY FOR INCOME)
+    if (type === "income") {
+        let reinvest = amount * 0.50;
+        let savings = amount * 0.20;
+        let personal = amount * 0.20;
+        let learning = amount * 0.10;
+
+        document.getElementById("reinvest").innerText = reinvest.toLocaleString();
+        document.getElementById("savings").innerText = savings.toLocaleString();
+        document.getElementById("personal").innerText = personal.toLocaleString();
+        document.getElementById("learning").innerText = learning.toLocaleString();
+    } else {
+        // reset if expense
+        document.getElementById("reinvest").innerText = 0;
+        document.getElementById("savings").innerText = 0;
+        document.getElementById("personal").innerText = 0;
+        document.getElementById("learning").innerText = 0;
+    }
+}
+
+</script>
+
+</body>
+</html>

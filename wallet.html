@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- FAVICON + ICON -->
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    background: #1e3d2f;
+    color: white;
+    padding: 10px;
+    gap: 10px;
+}
+
+.header img {
+    width: 40px;
+}
+
+.container {
+    padding: 15px;
+}
+
+/* INPUT */
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+/* BOX */
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+/* SMALL SCREEN */
+@media (max-width: 600px) {
+    .header h2 {
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <img src="gansu-logo.png">
+    <h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- ================= TRANSACTION INPUT ================= -->
+<div class="box">
+    <h3>Transactions</h3>
+
+    <input type="date" id="t_date">
+    <select id="t_type">
+        <option value="investment">Investment</option>
+        <option value="revenue">Revenue</option>
+        <option value="expense">Expense</option>
+    </select>
+    <input type="text" id="t_source" placeholder="Source">
+    <input type="number" id="t_amount" placeholder="Amount">
+
+    <button onclick="addTransaction()">Add Transaction</button>
+
+    <!-- FILTER -->
+    <input type="date" id="t_start">
+    <input type="date" id="t_end">
+    <button onclick="filterTransactions()">Filter</button>
+    <button onclick="resetTransactions()">Reset</button>
+    <button onclick="printSection('transactionTable')">Print</button>
+
+    <table id="transactionTable">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+
+/* ----- wallet section------ */
+<div class="box">
+<h3>Wallet Actions</h3>
+
+<h4>Spend from Wallet</h4>
+
+<select id="planSelect">
+    <option value="">Select Planned Item</option>
+</select>
+
+<select id="spendWallet">
+    <option value="production">Production</option>
+    <option value="reserve">Reserve</option>
+    <option value="emergency">Emergency</option>
+    <option value="buffer">Buffer</option>
+    <option value="reinvestment">Reinvestment</option>
+    <option value="savings">Savings</option>
+    <option value="dividend">Dividend</option>
+    <option value="learning">Learning</option>
+    <option value="transfer">Transfer</option>
+</select>
+
+<input type="number" id="spendAmount" placeholder="Amount">
+<button onclick="spendFromWallet()">Spend</button>
+
+<hr>
+
+<h4>Transfer Between Wallets</h4>
+
+<select id="fromWallet">
+    <option value="production">Production</option>
+    <option value="reserve">Reserve</option>
+    <option value="emergency">Emergency</option>
+    <option value="buffer">Buffer</option>
+    <option value="reinvestment">Reinvestment</option>
+    <option value="savings">Savings</option>
+    <option value="dividend">Dividend</option>
+    <option value="learning">Learning</option>
+    <option value="transfer">Transfer</option>S
+</select>
+
+<select id="toWallet">
+    <option value="production">Production</option>
+    <option value="reserve">Reserve</option>
+    <option value="emergency">Emergency</option>
+    <option value="buffer">Buffer</option>
+    <option value="reinvestment">Reinvestment</option>
+    <option value="savings">Savings</option>
+    <option value="dividend">Dividend</option>
+    <option value="learning">Learning</option>
+    <option value="transfer">Transfer</option>
+</select>
+
+<input type="number" id="transferAmount" placeholder="Amount">
+<button onclick="transferWallet()">Transfer</button>
+<button onclick="resetWallets()">Reset Wallets</button>
+
+</div>
+
+
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+    <div class="card">Investment: <strong id="investmentTotal">0</strong></div>
+    <div class="card">Revenue: <strong id="revenueTotal">0</strong></div>
+    <div class="card">Expenses: <strong id="expenseTotal">0</strong></div>
+    <div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ================= TOTAL CASH CARD ================= -->
+<div class="box">
+    <h3>Total Cash Available</h3>
+    <div class="card">
+        <strong id="cashTotal">0</strong>
+    </div>
+</div>
+
+<!-- ================= ALERT ================= -->
+<div class="box">
+    <div id="alert" class="alert"></div>
+</div>
+
+<!-- ================= INVESTMENT ALLOCATION ================= -->
+<div class="box">
+    <h3>Investment Allocation</h3>
+    <div class="grid">
+        <div class="card">Production (65%): <strong id="prod">0</strong></div>
+        <div class="card">Reserve (20%): <strong id="res">0</strong></div>
+        <div class="card">Emergency (10%): <strong id="emg">0</strong></div>
+        <div class="card">Buffer (5%): <strong id="buf">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= PROFIT ALLOCATION ================= -->
+<div class="box">
+    <h3>Profit Allocation</h3>
+    <div class="grid">
+        <div class="card">Reinvestment (40%): <strong id="rein">0</strong></div>
+        <div class="card">Savings (10%): <strong id="sav">0</strong></div>
+        <div class="card">Dividend (40%): <strong id="div">0</strong></div>
+        <div class="card">Learning (10%): <strong id="learn">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= RESOURCE PLANNING ================= -->
+<div class="box">
+    <h3>Resource Planning</h3>
+
+    <input type="date" id="r_date">
+    <input type="text" id="r_item" placeholder="Item">
+    <input type="number" id="r_qty" placeholder="Qty">
+    <input type="number" id="r_budget" placeholder="Budget">
+    <input type="number" id="r_actual" placeholder="Actual">
+
+    <button onclick="addPlan()">Add Plan</button>
+
+    <!-- FILTER -->
+    <input type="date" id="r_start">
+    <input type="date" id="r_end">
+    <button onclick="filterPlans()">Filter</button>
+    <button onclick="resetPlans()">Reset</button>
+    <button onclick="printSection('planTable')">Print</button>
+
+    <table id="planTable">
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    </table>
+</div>
+
+<div class="box">
+<h3>AI Financial Advisor</h3>
+<div id="aiAdvice"></div>
+</div>
+
+</div>
+
+<script>
+
+let transactions = [];
+let plans = [];
+
+//  /* ================= TRANSACTIONS ================= */
+function addTransaction(){
+
+let t = {
+    date: date.value,
+    type: type.value,
+    source: source.value,
+    amount: parseFloat(amount.value || 0)
+};
+
+if(!t.date || !t.source || t.amount <= 0) return;
+
+transactions.push(t);
+
+// ================= WALLET LOGIC =================
+
+// INVESTMENT
+if(t.type === "investment"){
+    wallets.production += t.amount * 0.65;
+    wallets.reserve += t.amount * 0.20;
+    wallets.emergency += t.amount * 0.10;
+    wallets.buffer += t.amount * 0.05;
+}
+
+// REVENUE
+if(t.type === "revenue"){
+    revenue += t.amount;
+}
+
+// EXPENSE
+if(t.type === "expense"){
+    expense += t.amount;
+}
+
+// PROFIT WALLET UPDATE
+let profit = revenue - expense;
+
+if(profit > 0){
+    wallets.reinvestment += profit * 0.40;
+    wallets.savings += profit * 0.10;
+    wallets.dividend += profit * 0.40;
+    wallets.learning += profit * 0.10;
+}
+
+// SAVE
+save();
+
+renderTransactions(transactions);
+updateAll();
+}
+
+function renderTransactions(list) {
+
+    let table = document.getElementById("transactionTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    `;
+
+    list.forEach(t => {
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>${t.source}</td>
+            <td>${t.amount}</td>
+        `;
+    });
+} //
+
+/*-------add wallet storage --------*/
+let wallets = JSON.parse(localStorage.getItem("wallets") || JSON.stringify({
+    production: 0,
+    reserve: 0,
+    emergency: 0,
+    buffer: 0,
+    reinvestment: 0,
+    savings: 0,
+    dividend: 0,
+    learning: 0
+}));
+
+/* -------- update save function------- */
+function save(){
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+    localStorage.setItem("plans", JSON.stringify(plans));
+    localStorage.setItem("wallets", JSON.stringify(wallets));
+}
+
+/* ------replace updateall function ------ */
+function updateAll(){
+
+investment = 0;
+revenue = 0;
+expense = 0;
+
+// ================= CALCULATE TOTALS =================
+transactions.forEach(t=>{
+    if(t.type==="investment") investment += t.amount;
+    if(t.type==="revenue") revenue += t.amount;
+    if(t.type==="expense") expense += t.amount;
+});
+
+// ================= PROFIT =================
+let profit = revenue - expense;
+
+// DISPLAY TOTALS
+investmentTotal.innerText = investment.toLocaleString();
+revenueTotal.innerText = revenue.toLocaleString();
+expenseTotal.innerText = expense.toLocaleString();
+profit.innerText = profit.toLocaleString();
+
+// ================= WALLET ALLOCATION =================
+
+// 🔹 INVESTMENT WALLET
+wallets.production += investment * 0.65;
+wallets.reserve += investment * 0.20;
+wallets.emergency += investment * 0.10;
+wallets.buffer += investment * 0.05;
+
+// 🔹 PROFIT WALLET
+if(profit > 0){
+    wallets.reinvestment += profit * 0.40;
+    wallets.savings += profit * 0.10;
+    wallets.dividend += profit * 0.40;
+    wallets.learning += profit * 0.10;
+}
+
+// SAVE WALLETS
+save();
+
+// ================= DISPLAY WALLETS =================
+prod.innerText = wallets.production.toLocaleString();
+res.innerText = wallets.reserve.toLocaleString();
+emg.innerText = wallets.emergency.toLocaleString();
+buf.innerText = wallets.buffer.toLocaleString();
+
+rein.innerText = wallets.reinvestment.toLocaleString();
+sav.innerText = wallets.savings.toLocaleString();
+div.innerText = wallets.dividend.toLocaleString();
+learn.innerText = wallets.learning.toLocaleString();
+
+// ================= TOTAL CASH =================
+let savingsPool =
+    wallets.savings +
+    wallets.learning +
+    wallets.emergency +
+    wallets.buffer +
+    wallets.reserve;
+
+let totalCash =
+    savingsPool +
+    wallets.production +
+    wallets.reinvestment;
+
+cashTotal.innerText = totalCash.toLocaleString();
+
+// ================= ALERT =================
+let totalBudgetVal = plans.reduce((s,p)=>s+p.budget,0);
+
+alert.innerText = totalBudgetVal > totalCash
+    ? "⚠️ YOU ARE BUDGETING ABOVE AVAILABLE CASH"
+    : "";
+}
+
+runAI();
+
+/* ----------- replace transaction function ------- */
+function addTransaction(){
+
+let t = {
+    date: date.value,
+    type: type.value,
+    source: source.value,
+    amount: parseFloat(amount.value || 0)
+};
+
+if(!t.date || !t.source || t.amount <= 0) return;
+
+transactions.push(t);
+
+// ================= WALLET LOGIC =================
+
+// INVESTMENT
+if(t.type === "investment"){
+    wallets.production += t.amount * 0.65;
+    wallets.reserve += t.amount * 0.20;
+    wallets.emergency += t.amount * 0.10;
+    wallets.buffer += t.amount * 0.05;
+}
+
+// REVENUE
+if(t.type === "revenue"){
+    revenue += t.amount;
+}
+
+// EXPENSE
+if(t.type === "expense"){
+    expense += t.amount;
+}
+
+// PROFIT WALLET UPDATE
+let profit = revenue - expense;
+
+if(profit > 0){
+    wallets.reinvestment += profit * 0.40;
+    wallets.savings += profit * 0.10;
+    wallets.dividend += profit * 0.40;
+    wallets.learning += profit * 0.10;
+}
+
+// SAVE
+save();
+
+renderTransactions(transactions);
+updateAll();
+}
+
+/* ------ add reset function ------- */
+function resetWallets(){
+    wallets = {
+        production: 0,
+        reserve: 0,
+        emergency: 0,
+        buffer: 0,
+        reinvestment: 0,
+        savings: 0,
+        dividend: 0,
+        learning: 0
+    };
+    save();
+    updateAll();
+}
+
+/* ------ add spending function ------- */
+function spendFromWallet(){
+
+let wallet = spendWallet.value;
+let amount = parseFloat(spendAmount.value || 0);
+let planIndex = planSelect.value;
+
+if(amount <= 0) return alert("Enter valid amount");
+
+// 🔒 WALLET CHECK
+if(wallets[wallet] < amount){
+    return alert("❌ Not enough balance in " + wallet);
+}
+
+// 🔒 PLAN CHECK
+if(planIndex !== ""){
+
+    let plan = plans[planIndex];
+
+    if(plan.actual + amount > plan.budget){
+        return alert("🚫 Budget LOCK: Cannot exceed planned budget");
+    }
+
+    // update plan
+    plan.actual += amount;
+    plan.balance = plan.budget - plan.actual;
+}
+
+// deduct wallet
+wallets[wallet] -= amount;
+
+// record
+transactions.push({
+    date: new Date().toISOString().split('T')[0],
+    type: "expense",
+    source: "Plan Spend (" + wallet + ")",
+    amount: amount
+});
+
+save();
+renderPlans(plans);
+renderTransactions(transactions);
+updateAll();
+
+alert("✅ Spending approved");
+}
+
+/* -------- add transfer function ----- */
+function transferWallet(){
+
+let from = document.getElementById("fromWallet").value;
+let to = document.getElementById("toWallet").value;
+let amount = parseFloat(document.getElementById("transferAmount").value || 0);
+
+if(from === to) return alert("Select different wallets");
+if(amount <= 0) return alert("Enter valid amount");
+
+// ❌ CHECK BALANCE
+if(wallets[from] < amount){
+    return alert("❌ Not enough balance in " + from);
+}
+
+// 🔄 TRANSFER
+wallets[from] -= amount;
+wallets[to] += amount;
+
+// 🧾 RECORD TRANSACTION
+transactions.push({
+    date: new Date().toISOString().split('T')[0],
+    type: "transfer",
+    source: from + " → " + to,
+    amount: amount
+});
+
+save();
+renderTransactions(transactions);
+updateAll();
+
+alert("✅ Transfer successful");
+}
+
+/* -------- populate plan dropdown ----- */
+function populatePlanDropdown(){
+
+let select = document.getElementById("planSelect");
+
+select.innerHTML = `<option value="">Select Planned Item</option>`;
+
+plans.forEach((p, i)=>{
+    select.innerHTML += `<option value="${i}">
+        ${p.item} (Budget: ${p.budget})
+    </option>`;
+});
+}
+
+/* ----------aad at the end of renderplan function ------- */
+populatePlanDropdown();
+
+/* -------- AI engine function --------*/
+function runAI(){
+
+let advice = [];
+
+// ================= PROFIT CHECK =================
+let profit = revenue - expense;
+
+if(profit < 0){
+    advice.push("⚠️ Your business is running at a LOSS");
+}
+
+// ================= EXPENSE CONTROL =================
+if(expense > revenue){
+    advice.push("⚠️ Expenses are higher than revenue");
+}
+
+// ================= EMERGENCY FUND =================
+if(wallets.emergency < 10000){
+    advice.push("⚠️ Emergency fund is too low");
+}
+
+// ================= RESERVE HEALTH =================
+if(wallets.reserve < (wallets.production * 0.2)){
+    advice.push("⚠️ Reserve fund is weak compared to production");
+}
+
+// ================= OVERBUDGET PLANS =================
+plans.forEach(p=>{
+    if(p.status === "Over Budget"){
+        advice.push(`⚠️ Overspending on ${p.item}`);
+    }
+});
+
+// ================= DISPLAY =================
+aiAdvice.innerHTML = advice.length
+    ? advice.map(a=>`<p>${a}</p>`).join("")
+    : "✅ Financial system is healthy";
+}
+
+/* ----------
+
+
+
+
+
+
+function filterTransactions() {
+
+    let start = t_start.value;
+    let end = t_end.value;
+
+    let filtered = transactions.filter(t =>
+        (!start || t.date >= start) &&
+        (!end || t.date <= end)
+    );
+
+    renderTransactions(filtered);
+}
+
+function resetTransactions() {
+    transactions = [];
+    renderTransactions(transactions);
+}
+
+/* ================= RESOURCE PLANNING ================= */
+function addPlan() {
+
+    let p = {
+        date: r_date.value,
+        item: r_item.value,
+        qty: r_qty.value,
+        budget: parseFloat(r_budget.value || 0),
+        actual: parseFloat(r_actual.value || 0)
+    };
+
+    if (!p.date || !p.item) return;
+
+    p.balance = p.budget - p.actual;
+    p.status = "Ongoing";
+
+    plans.push(p);
+    renderPlans(plans);
+    updateAll();
+}
+
+
+
+function renderPlans(list) {
+
+    let table = document.getElementById("planTable");
+
+    table.innerHTML = `
+        <tr>
+    <th>Date</th><th>Item</th><th>Qty</th><th>Budget</th><th>Actual</th><th>Balance</th><th>Status</th>
+        </tr>
+    `;
+
+    list.forEach((p, index) => {
+        let row = table.insertRow();
+        row.innerHTML = `
+        <td>${p.date}</td>
+        <td>${p.item}</td>
+        <td>${p.qty}</td>
+        <td>${p.budget}</td>
+        <td>${p.actual}</td>
+        <td>${p.balance}</td>
+        <td>${p.status}</td>
+        `;
+        row.setAttribute("data-index", index);
+    });
+
+    if(p.actual > p.budget){
+        p.status = "Over Budget";
+    } else if(p.actual == p.budget){
+        p.status = "Completed";
+    } else {
+      p.status = "Ongoing";
+    }
+}
+
+function filterPlans() {
+
+    let start = r_start.value;
+    let end = r_end.value;
+
+    let filtered = plans.filter(p =>
+        (!start || p.date >= start) &&
+        (!end || p.date <= end)
+    );
+
+    renderPlans(filtered);
+}
+
+function resetPlans() {
+    plans = [];
+    renderPlans(plans);
+}
+
+/* ================= PRINT ================= */
+function printSection(id) {
+
+    let content = document.getElementById(id).outerHTML;
+    let w = window.open();
+
+    w.document.write(`
+        <html>
+        <head><title>Print</title></head>
+        <body>${content}</body>
+        </html>
+    `);
+
+    w.print();
+    w.close();
+}
+
+</script>
+
+</body>
+</html>

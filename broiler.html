@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <!-- Basic SEO -->
+        <meta
+            name="description"
+            content="Broiler Planning Elite Pro App by GANSU FARMS helps poultry farmers calculate feed cost, FCR, profit, mortality, and optimize broiler production for maximum profitability."
+        >
+        <meta
+            name="keywords"
+            content="broiler farming app, poultry management software, feed cost calculator, FCR calculator, poultry profit app, farm management Nigeria, Gansu Farms"
+        >
+        <meta name="author" content="GANSU FARMS">
+        <meta name="robots" content="index, follow">
+
+        <!-- Mobile Optimization -->
+        <meta name="theme-color" content="#2c7a2c">
+
+        <!-- Open Graph (Facebook, WhatsApp) -->
+        <meta
+            property="og:title"
+            content="Broiler Planning Elite Pro App - GANSU FARMS"
+        >
+        <meta
+            property="og:description"
+            content="Free powerful poultry planning app to track feed cost, FCR, profit and improve broiler performance."
+        >
+        <meta property="og:image" content="gansu-logo.png">
+        <meta property="og:type" content="website">
+
+        <!-- Twitter Card -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta
+            name="twitter:title"
+            content="Broiler Planning Elite Pro - GANSU FARMS"
+        >
+        <meta
+            name="twitter:description"
+            content="Smart broiler planning and profit tracking app for poultry farmers."
+        >
+        <meta name="twitter:image" content="gansu-logo.png">
+
+        <!-- Canonical URL -->
+        <link rel="canonical" href="https://gansufarms.com/broiler-app">
+
+        <!-- Favicon -->
+        <link rel="icon" href="gansu-logo.png" type="image/png">
+        <title>Broiler Planning Elite Pro V6</title>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <style>
+        body {
+            font-family: Arial;
+            background: #f5f5f5;
+            margin: 0;
+        }
+        header {
+            background: #2c7a2c;
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header img {
+            height: 50px;
+        }
+        .container {
+            padding: 20px;
+            max-width: 2200px;
+            margin: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 5px;
+            text-align: center;
+        }
+        th {
+            background: #2c7a2c;
+            color: white;
+        }
+        tfoot td {
+            font-weight: bold;
+        }
+        button {
+            margin: 5px;
+            padding: 10px 15px;
+            border: none;
+            color: white;
+            background: #2c7a2c;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #1e5d1e;
+        }
+        input[type="number"], input[type="date"], input[type="text"] {
+            width: 100%;
+            padding: 5px;
+        }
+        @media (max-width: 768px) {
+            table, th, td {
+                font-size: 10px;
+            }
+            button {
+                padding: 5px 10px;
+            }
+        }
+        .ai-suggestion {
+            color: #e65c00;
+            font-weight: bold;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            font-weight: bold;
+        }
+        canvas {
+            margin-top: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        </style>
+    </head>
+    <body>
+        <header>
+            <img src="gansu-logo.png" alt="Logo">
+            <h1>Broiler Resource Planning Elite Pro V6</h1>
+        </header>
+
+        <div class="container">
+            <!-- Dashboard -->
+            <div class="dashboard">
+                <div class="card">
+                    Total Revenue: ₦<span id="dashRevenue">0</span>
+                </div>
+                <div class="card">
+                    Total Cost: ₦<span id="dashCost">0</span>
+                </div>
+                <div class="card">
+                    Total Profit: ₦<span id="dashProfit">0</span>
+                </div>
+                <div class="card">
+                    Live Birds: <span id="dashBirds">0</span>
+                </div>
+                <div class="card">
+                    Mortality %: <span id="dashMortality">0</span>%
+                </div>
+                <div class="card">Avg FCR: <span id="dashFCR">0</span></div>
+            </div>
+
+            <div>
+                <label for="filterFrom">From:</label>
+                <input type="date" id="filterFrom">
+                <label for="filterTo">To:</label>
+                <input type="date" id="filterTo">
+                <button onclick="filterDateRange()">Apply Filter</button>
+                <button onclick="resetData()">Reset</button>
+                <button onclick="printTable()">Print</button>
+                <button onclick="exportExcel()">Export to Excel</button>
+            </div>
+
+            <table id="broilerTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Budget Feed (kg)</th>
+                        <th>Actual Feed (kg)</th>
+                        <th>Price per kg (₦)</th>
+                        <th>Budget Cost (₦)</th>
+                        <th>Actual Cost (₦)</th>
+                        <th>Medication (₦)</th>
+                        <th>Labour (₦)</th>
+                        <th>Stock (No. of Birds)</th>
+                        <th>Mortality</th>
+                        <th>Average Weight (kg)</th>
+                        <th>Other Cost (₦)</th>
+                        <th>Cost per Bird (₦)</th>
+                        <th>Price per Bird (₦)</th>
+                        <th>Revenue (₦)</th>
+                        <th>Profit (₦)</th>
+                        <th>Profit/Bird (₦)</th>
+                        <th>Break-even Cost (₦)</th>
+                        <th>FCR Expected</th>
+                        <th>FCR Actual</th>
+                        <th>FCR Profit Impact (₦)</th>
+                        <th>Action</th>
+                        <th>AI Suggestion</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5">Grand Total</td>
+                        <td id="totalActualCost">0</td>
+                        <td id="totalMedication">0</td>
+                        <td id="totalLabour">0</td>
+                        <td id="totalStock">0</td>
+                        <td id="totalMortality">0</td>
+                        <td colspan="1"></td>
+                        <td id="totalOtherCost">0</td>
+                        <td colspan="2"></td>
+                        <td id="totalRevenue">0</td>
+                        <td id="totalProfit">0</td>
+                        <td colspan="7"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <button onclick="addRow()">Add Row</button>
+
+            <canvas id="profitChart"></canvas>
+            <canvas id="fcrChart"></canvas>
+        </div>
+
+        <script>
+        let broilerData = JSON.parse(localStorage.getItem("broilerData")) || [];
+
+        function saveData() {
+            localStorage.setItem("broilerData", JSON.stringify(broilerData));
+        }
+
+        function addRow() {
+            const today = new Date().toISOString().split("T")[0];
+            broilerData.push({
+                date: today,
+                budgetFeed: 0,
+                actualFeed: 0,
+                pricePerKg: 0,
+                budgetCost: 0,
+                actualCost: 0,
+                medication: 0,
+                labour: 0,
+                stock: 0,
+                mortality: 0,
+                averageWeight: 0,
+                otherCost: 0,
+                costPerBird: 0,
+                pricePerBird: 0,
+                revenue: 0,
+                profit: 0,
+                profitPerBird: 0,
+                breakEvenCost: 0,
+                fcrExpected: 0,
+                fcrActual: 0,
+                fcrProfitImpact: 0,
+                action: "",
+                ai: "",
+            });
+            renderTable();
+            saveData();
+        }
+
+        function renderTable(fromDate = null, toDate = null) {
+            const tbody = document.getElementById("tableBody");
+            tbody.innerHTML = "";
+            let totals = {
+                actualCost: 0,
+                medication: 0,
+                labour: 0,
+                stock: 0,
+                mortality: 0,
+                otherCost: 0,
+                revenue: 0,
+                profit: 0,
+            };
+
+            broilerData.forEach((row, index) => {
+                if (fromDate && row.date < fromDate) return;
+                if (toDate && row.date > toDate) return;
+
+                // Base calculations
+                row.budgetCost =
+                    parseFloat(row.budgetFeed) * parseFloat(row.pricePerKg);
+                row.actualCost =
+                    parseFloat(row.actualFeed) * parseFloat(row.pricePerKg);
+                let totalCost =
+                    row.actualCost +
+                    parseFloat(row.medication) +
+                    parseFloat(row.labour) +
+                    parseFloat(row.otherCost);
+                let liveBirds = Math.max(row.stock - row.mortality, 0);
+                row.costPerBird = liveBirds > 0 ? totalCost / liveBirds : 0;
+                row.pricePerBird = parseFloat(row.pricePerBird) || 0;
+                row.revenue = row.pricePerBird * liveBirds;
+                row.profit = row.revenue - totalCost;
+                row.profitPerBird = liveBirds > 0 ? row.profit / liveBirds : 0;
+                row.breakEvenCost = liveBirds > 0 ? totalCost / liveBirds : 0;
+
+                // FCR calculations
+                let weightGain = liveBirds * row.averageWeight;
+                row.fcrActual = weightGain > 0 ? row.actualFeed / weightGain : 0;
+                row.fcrProfitImpact =
+                    (row.fcrActual - row.fcrExpected) * row.pricePerKg * liveBirds;
+
+                // AI Suggestions
+                if (row.budgetCost < row.actualCost) row.ai = "⚠ Exceeding budget!";
+                else if (row.profit < 0) row.ai = "⚠ Loss! Reduce cost!";
+                else if (row.fcrActual > 1.5) row.ai = "⚠ FCR higher than expected!";
+                else row.ai = "✅ On track";
+
+                // Totals
+                totals.actualCost += row.actualCost;
+                totals.medication += parseFloat(row.medication);
+                totals.labour += parseFloat(row.labour);
+                totals.stock += parseInt(row.stock);
+                totals.mortality += parseInt(row.mortality);
+                totals.otherCost += parseFloat(row.otherCost);
+                totals.revenue += row.revenue;
+                totals.profit += row.profit;
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+      <td><input type="date" value="${row.date}" onchange="updateCell(${index},'date',this.value)"></td>
+      <td><input type="number" min="0" value="${row.budgetFeed}" onchange="updateCell(${index},'budgetFeed',this.value)"></td>
+      <td><input type="number" min="0" value="${row.actualFeed}" onchange="updateCell(${index},'actualFeed',this.value)"></td>
+      <td><input type="number" min="0" value="${row.pricePerKg}" onchange="updateCell(${index},'pricePerKg',this.value)"></td>
+      <td>${row.budgetCost.toFixed(2)}</td>
+      <td>${row.actualCost.toFixed(2)}</td>
+      <td><input type="number" min="0" value="${row.medication}" onchange="updateCell(${index},'medication',this.value)"></td>
+      <td><input type="number" min="0" value="${row.labour}" onchange="updateCell(${index},'labour',this.value)"></td>
+      <td><input type="number" min="0" value="${row.stock}" onchange="updateCell(${index},'stock',this.value)"></td>
+      <td><input type="number" min="0" value="${row.mortality}" onchange="updateCell(${index},'mortality',this.value)"></td>
+      <td><input type="number" min="0" step="0.01" value="${row.averageWeight}" onchange="updateCell(${index},'averageWeight',this.value)"></td>
+      <td><input type="number" min="0" value="${row.otherCost}" onchange="updateCell(${index},'otherCost',this.value)"></td>
+      <td>${row.costPerBird.toFixed(2)}</td>
+      <td><input type="number" min="0" value="${row.pricePerBird}" onchange="updateCell(${index},'pricePerBird',this.value)"></td>
+      <td>${row.revenue.toFixed(2)}</td>
+      <td>${row.profit.toFixed(2)}</td>
+      <td>${row.profitPerBird.toFixed(2)}</td>
+      <td>${row.breakEvenCost.toFixed(2)}</td>
+      <td><input type="number" min="0" value="${row.fcrExpected}" onchange="updateCell(${index},'fcrExpected',this.value)"></td>
+      <td>${row.fcrActual.toFixed(2)}</td>
+      <td>${row.fcrProfitImpact.toFixed(2)}</td>
+      <td><input type="text" value="${row.action}" onchange="updateCell(${index},'action',this.value)"></td>
+      <td class="ai-suggestion">${row.ai}</td>
+    `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("totalActualCost").textContent =
+                totals.actualCost.toFixed(2);
+            document.getElementById("totalMedication").textContent =
+                totals.medication.toFixed(2);
+            document.getElementById("totalLabour").textContent =
+                totals.labour.toFixed(2);
+            document.getElementById("totalStock").textContent = totals.stock;
+            document.getElementById("totalMortality").textContent = totals.mortality;
+            document.getElementById("totalOtherCost").textContent =
+                totals.otherCost.toFixed(2);
+            document.getElementById("totalRevenue").textContent =
+                totals.revenue.toFixed(2);
+            document.getElementById("totalProfit").textContent =
+                totals.profit.toFixed(2);
+
+            saveData();
+        }
+
+        function updateCell(index, key, value) {
+            if (
+                [
+                    "budgetFeed",
+                    "actualFeed",
+                    "pricePerKg",
+                    "medication",
+                    "labour",
+                    "stock",
+                    "mortality",
+                    "averageWeight",
+                    "otherCost",
+                    "pricePerBird",
+                    "fcrExpected",
+                ].includes(key)
+            ) {
+                value = parseFloat(value) || 0;
+            }
+            broilerData[index][key] = value;
+            renderTable();
+        }
+
+        function resetData() {
+            if (confirm("Reset all data?")) {
+                broilerData = [];
+                renderTable();
+                saveData();
+            }
+        }
+
+        function filterDateRange() {
+            const from = document.getElementById("filterFrom").value;
+            const to = document.getElementById("filterTo").value;
+            renderTable(from || null, to || null);
+        }
+
+        function printTable() {
+            const printContent = document.querySelector(".container").innerHTML;
+            const newWin = window.open("", "", "width=1400,height=900");
+            newWin.document.write(
+                "<html><head><title>Print</title></head><body>" +
+                    printContent +
+                    "</body></html>",
+            );
+            newWin.document.close();
+            newWin.print();
+        }
+
+        function exportExcel() {
+            let table = document.getElementById("broilerTable");
+            let html = table.outerHTML.replace(/ /g, "%20");
+            let a = document.createElement("a");
+            a.href = "data:application/vnd.ms-excel," + html;
+            a.download = "Broiler_ElitePro_V6.xls";
+            a.click();
+        }
+
+        let profitChart, fcrChart;
+
+        function updateDashboard() {
+            let totalRevenue = 0,
+                totalCost = 0,
+                totalProfit = 0;
+            let totalBirds = 0,
+                totalMortality = 0;
+            let totalFCR = 0,
+                count = 0;
+
+            broilerData.forEach((row) => {
+                let liveBirds = Math.max(row.stock - row.mortality, 0);
+                let cost =
+                    row.actualFeed * row.feedPricePerKg +
+                    row.medication +
+                    row.labour +
+                    row.otherCost;
+
+                totalRevenue += row.revenue || 0;
+                totalCost += cost;
+                totalProfit += row.profit || 0;
+                totalBirds += liveBirds;
+                totalMortality += row.mortality;
+
+                if (row.fcrActual > 0) {
+                    totalFCR += row.fcrActual;
+                    count++;
+                }
+            });
+
+            let mortalityRate =
+                totalBirds > 0
+                    ? (totalMortality / (totalBirds + totalMortality)) * 100
+                    : 0;
+            let avgFCR = count > 0 ? totalFCR / count : 0;
+
+            document.getElementById("dashRevenue").textContent =
+                totalRevenue.toFixed(2);
+            document.getElementById("dashCost").textContent = totalCost.toFixed(2);
+            document.getElementById("dashProfit").textContent = totalProfit.toFixed(2);
+            document.getElementById("dashBirds").textContent = totalBirds;
+            document.getElementById("dashMortality").textContent =
+                mortalityRate.toFixed(2);
+            document.getElementById("dashFCR").textContent = avgFCR.toFixed(2);
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            let labels = broilerData.map((_, i) => "Row " + (i + 1));
+            let profitData = broilerData.map((r) => r.profit || 0);
+            let costData = broilerData.map((r) => r.actualCost || 0);
+            let fcrData = broilerData.map((r) => r.fcrActual || 0);
+
+            if (profitChart) profitChart.destroy();
+            if (fcrChart) fcrChart.destroy();
+
+            let ctx1 = document.getElementById("profitChart").getContext("2d");
+            profitChart = new Chart(ctx1, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: "Profit", data: profitData },
+                        { label: "Cost", data: costData },
+                    ],
+                },
+            });
+
+            let ctx2 = document.getElementById("fcrChart").getContext("2d");
+            fcrChart = new Chart(ctx2, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [{ label: "FCR", data: fcrData }],
+                },
+            });
+        }
+
+        // Initialize table
+        renderTable();
+        updateDashboard();
+        render();
+        </script>
+    </body>
+</html>

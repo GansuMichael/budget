@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wealth System Upgrade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 15px;
+}
+
+h2 { color: #1e3d2f; }
+
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+input, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-left: 4px solid #1e3d2f;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Wealth Intelligence Upgrade System</h2>
+
+<!-- ================= CASH INPUT ================= -->
+<div class="box">
+    <h3>Financial Inputs</h3>
+
+    <input type="number" id="savings" placeholder="Savings">
+    <input type="number" id="learning" placeholder="Learning">
+    <input type="number" id="emergency" placeholder="Emergency">
+    <input type="number" id="buffer" placeholder="Buffer">
+    <input type="number" id="reserve" placeholder="Reserve">
+    <input type="number" id="production" placeholder="Production">
+    <input type="number" id="reinvestment" placeholder="Reinvestment">
+</div>
+
+<!-- ================= CASH CARD ================= -->
+<div class="box">
+    <h3>Total Cash Available</h3>
+    <div class="card">
+        <strong id="cash">0</strong>
+    </div>
+</div>
+
+<!-- ================= AI ALERT ================= -->
+<div class="box">
+    <div id="alert" class="alert"></div>
+</div>
+
+<!-- ================= RESOURCE PLANNING ================= -->
+<div class="box">
+    <h3>Resource Planning</h3>
+
+    <input type="date" id="date">
+    <input type="text" id="item" placeholder="Items">
+    <input type="number" id="qty" placeholder="Quantity">
+    <input type="number" id="budget" placeholder="Budgeted Amount">
+    <input type="number" id="actual" placeholder="Actual Amount">
+
+    <button onclick="addPlan()">Add Plan</button>
+</div>
+
+<!-- ================= TABLE ================= -->
+<div class="box">
+    <table id="table">
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    </table>
+
+    <h3>Total Budget: <span id="totalBudget">0</span></h3>
+</div>
+
+<script>
+
+let plans = [];
+
+// ================= CALCULATE CASH =================
+function getCash() {
+
+    let savings = parseFloat(document.getElementById("savings").value || 0);
+    let learning = parseFloat(document.getElementById("learning").value || 0);
+    let emergency = parseFloat(document.getElementById("emergency").value || 0);
+    let buffer = parseFloat(document.getElementById("buffer").value || 0);
+    let reserve = parseFloat(document.getElementById("reserve").value || 0);
+    let production = parseFloat(document.getElementById("production").value || 0);
+    let reinvestment = parseFloat(document.getElementById("reinvestment").value || 0);
+
+    return savings + learning + emergency + buffer + reserve + production + reinvestment;
+}
+
+// ================= UPDATE CASH =================
+function updateCash() {
+    let cash = getCash();
+    document.getElementById("cash").innerText = cash.toLocaleString();
+    checkBudget(cash);
+}
+
+// ================= ADD PLAN =================
+function addPlan() {
+
+    let date = document.getElementById("date").value;
+    let item = document.getElementById("item").value;
+    let qty = parseFloat(document.getElementById("qty").value || 0);
+    let budget = parseFloat(document.getElementById("budget").value || 0);
+    let actual = parseFloat(document.getElementById("actual").value || 0);
+
+    if (!date || !item || budget <= 0) return alert("Fill correctly");
+
+    let balance = budget - actual;
+
+    plans.push({ date, item, qty, budget, actual, balance });
+
+    renderTable();
+    updateCash();
+}
+
+// ================= TABLE =================
+function renderTable() {
+
+    let table = document.getElementById("table");
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    `;
+
+    let totalBudget = 0;
+
+    plans.forEach(p => {
+
+        totalBudget += p.budget;
+
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${p.date}</td>
+            <td>${p.item}</td>
+            <td>${p.qty}</td>
+            <td>${p.budget.toLocaleString()}</td>
+            <td>${p.actual.toLocaleString()}</td>
+            <td>${p.balance.toLocaleString()}</td>
+        `;
+    });
+
+    document.getElementById("totalBudget").innerText = totalBudget.toLocaleString();
+}
+
+// ================= AI BUDGET CHECK =================
+function checkBudget(cash) {
+
+    let totalBudget = plans.reduce((sum, p) => sum + p.budget, 0);
+
+    if (totalBudget > cash) {
+        document.getElementById("alert").innerText =
+            "⚠️ YOU ARE BUDGETING ABOVE THE AVAILABLE CASH";
+    } else {
+        document.getElementById("alert").innerText = "";
+    }
+}
+
+// ================= LIVE UPDATE =================
+document.querySelectorAll("input").forEach(i => {
+    i.addEventListener("input", updateCash);
+});
+
+</script>
+
+</body>
+</html>

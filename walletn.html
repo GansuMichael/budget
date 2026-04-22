@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0;}
+.header {display:flex;align-items:center;background:#1e3d2f;color:white;padding:10px;gap:10px;}
+.header img{width:40px;}
+.container{padding:15px;}
+.box{background:white;padding:15px;margin-top:15px;border-radius:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+input,select,button{padding:10px;margin:5px 0;width:100%;}
+button{background:#1e3d2f;color:white;border:none;cursor:pointer;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:8px;border-bottom:1px solid #ddd;}
+th{background:#1e3d2f;color:white;}
+.alert{color:red;font-weight:bold;}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="gansu-logo.png">
+<h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- TRANSACTION -->
+<div class="box">
+<h3>Transactions</h3>
+<input type="date" id="t_date">
+<select id="t_type">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+</select>
+<input type="text" id="t_source" placeholder="Source">
+<input type="number" id="t_amount" placeholder="Amount">
+<button onclick="addTransaction()">Add</button>
+
+<table id="transactionTable"></table>
+</div>
+
+<!-- WALLET ACTION -->
+<div class="box">
+<h3>Wallet Actions</h3>
+
+<select id="planSelect"></select>
+
+<select id="spendWallet">
+<option value="production">Production</option>
+<option value="reserve">Reserve</option>
+<option value="emergency">Emergency</option>
+<option value="buffer">Buffer</option>
+<option value="reinvestment">Reinvestment</option>
+<option value="savings">Savings</option>
+<option value="dividend">Dividend</option>
+<option value="learning">Learning</option>
+</select>
+
+<input type="number" id="spendAmount" placeholder="Spend Amount">
+<button onclick="spendFromWallet()">Spend</button>
+
+<hr>
+
+<select id="fromWallet"></select>
+<select id="toWallet"></select>
+<input type="number" id="transferAmount" placeholder="Transfer Amount">
+<button onclick="transferWallet()">Transfer</button>
+
+<button onclick="resetWallets()">Reset Wallets</button>
+</div>
+
+<!-- SUMMARY -->
+<div class="box grid">
+<div>Investment: <b id="investmentTotal">0</b></div>
+<div>Revenue: <b id="revenueTotal">0</b></div>
+<div>Expenses: <b id="expenseTotal">0</b></div>
+<div>Profit: <b id="profit">0</b></div>
+</div>
+
+<!-- CASH -->
+<div class="box">
+<h3>Total Cash</h3>
+<b id="cashTotal">0</b>
+</div>
+
+<div class="box alert" id="alert"></div>
+
+<!-- WALLETS -->
+<div class="box grid">
+<div>Production: <b id="prod">0</b></div>
+<div>Reserve: <b id="res">0</b></div>
+<div>Emergency: <b id="emg">0</b></div>
+<div>Buffer: <b id="buf">0</b></div>
+<div>Reinvestment: <b id="rein">0</b></div>
+<div>Savings: <b id="sav">0</b></div>
+<div>Dividend: <b id="div">0</b></div>
+<div>Learning: <b id="learn">0</b></div>
+</div>
+
+<!-- RESOURCE -->
+<div class="box">
+<h3>Resource Planning</h3>
+
+<input type="date" id="r_date">
+<input type="text" id="r_item" placeholder="Item">
+<input type="number" id="r_qty" placeholder="Qty">
+<input type="number" id="r_budget" placeholder="Budget">
+<input type="number" id="r_actual" placeholder="Actual">
+
+<button onclick="addPlan()">Add Plan</button>
+
+<table id="planTable"></table>
+</div>
+
+<!-- AI -->
+<div class="box">
+<h3>AI Advisor</h3>
+<div id="aiAdvice"></div>
+</div>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")||"[]");
+let plans = JSON.parse(localStorage.getItem("plans")||"[]");
+
+let wallets = JSON.parse(localStorage.getItem("wallets")||JSON.stringify({
+production:0,reserve:0,emergency:0,buffer:0,
+reinvestment:0,savings:0,dividend:0,learning:0
+}));
+
+function save(){
+localStorage.setItem("transactions",JSON.stringify(transactions));
+localStorage.setItem("plans",JSON.stringify(plans));
+localStorage.setItem("wallets",JSON.stringify(wallets));
+}
+
+/* TRANSACTION */
+function addTransaction(){
+
+let t={
+date:t_date.value,
+type:t_type.value,
+source:t_source.value,
+amount:parseFloat(t_amount.value||0)
+};
+
+if(!t.date||!t.source||t.amount<=0) return;
+
+transactions.push(t);
+
+// ================= INVESTMENT WALLET =================
+if(t.type==="investment"){
+wallets.production += t.amount*0.65;
+wallets.reserve += t.amount*0.20;
+wallets.emergency += t.amount*0.10;
+wallets.buffer += t.amount*0.05;
+}
+
+// PROFIT WALLET
+let revenue=transactions.filter(x=>x.type==="revenue").reduce((s,x)=>s+x.amount,0);
+let expense=transactions.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+
+let profit=revenue-expense;
+
+if(profit>0){
+wallets.reinvestment+=profit*0.40;
+wallets.savings+=profit*0.10;
+wallets.dividend+=profit*0.40;
+wallets.learning+=profit*0.10;
+}
+
+save();
+renderTransactions();
+updateAll();
+}
+
+/* RENDER TRANSACTION */
+function renderTransactions(){
+
+let t=transactionTable;
+
+t.innerHTML=`
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Source</th>
+<th>Amount</th>
+</tr>
+`;
+
+let total = 0;
+
+transactions.forEach(x=>{
+total += x.amount;
+
+let r=t.insertRow();
+r.innerHTML=`
+<td>${x.date}</td>
+<td>${x.type}</td>
+<td>${x.source}</td>
+<td>${x.amount.toLocaleString()}</td>
+`;
+});
+
+// ===== TOTAL ROW =====
+let tr = t.insertRow();
+tr.style.fontWeight = "bold";
+tr.style.background = "#eee";
+
+tr.innerHTML = `
+<td colspan="3">TOTAL</td>
+<td>${total.toLocaleString()}</td>
+`;
+
+if(!p.date||!p.item) return;
+p.balance=p.budget-p.actual;
+p.status="Ongoing";
+plans.push(p);
+save();
+renderPlans();
+}
+
+/* RENDER PLAN */
+function renderPlans(){
+let t=planTable;
+t.innerHTML=`<tr><th>Date</th><th>Item</th><th>Qty</th><th>Budget</th><th>Actual</th><th>Balance</th><th>Status</th></tr>`;
+
+plans.forEach((p,i)=>{
+
+if(p.actual>p.budget)p.status="Over Budget";
+else if(p.actual===p.budget)p.status="Completed";
+else p.status="Ongoing";
+
+let r=t.insertRow();
+r.innerHTML=`<td>${p.date}</td><td>${p.item}</td><td>${p.qty}</td><td>${p.budget}</td><td>${p.actual}</td><td>${p.balance}</td><td>${p.status}</td>`;
+});
+
+populatePlans();
+}
+
+/* PLAN DROPDOWN */
+function populatePlans(){
+planSelect.innerHTML="<option value=''>Select Plan</option>";
+plans.forEach((p,i)=>{
+planSelect.innerHTML+=`<option value="${i}">${p.item}</option>`;
+});
+}
+
+/* SPEND */
+function spendFromWallet(){
+let w=spendWallet.value;
+let amt=+spendAmount.value;
+let i=planSelect.value;
+
+if(amt<=0) return;
+if(wallets[w]<amt) return alert("Not enough balance");
+
+if(i!==""){
+let p=plans[i];
+if(p.actual+amt>p.budget) return alert("Budget locked");
+p.actual+=amt;
+p.balance=p.budget-p.actual;
+}
+
+wallets[w]-=amt;
+
+transactions.push({
+date:new Date().toISOString().split('T')[0],
+type:"expense",
+source:"Wallet Spend",
+amount:amt
+});
+
+save();
+renderPlans();
+renderTransactions();
+updateAll();
+}
+
+/* TRANSFER */
+function transferWallet(){
+let f=fromWallet.value;
+let t=toWallet.value;
+let amt=+transferAmount.value;
+
+if(f===t||amt<=0) return;
+if(wallets[f]<amt) return alert("Not enough");
+
+wallets[f]-=amt;
+wallets[t]+=amt;
+
+save();
+updateAll();
+}
+
+/* RESET */
+function resetWallets(){
+Object.keys(wallets).forEach(k=>wallets[k]=0);
+save();
+updateAll();
+}
+
+/* UPDATE */
+function updateAll(){
+
+let inv=0,rev=0,exp=0;
+
+// ================= CALCULATE TOTALS =================
+transactions.forEach(t=>{
+if(t.type==="investment")inv+=t.amount;
+if(t.type==="revenue")rev+=t.amount;
+if(t.type==="expense")exp+=t.amount;
+});
+
+let profitVal = rev - exp;
+
+// ================= DISPLAY TOTALS =================
+investmentTotal.innerText = inv.toLocaleString();
+revenueTotal.innerText = rev.toLocaleString();
+expenseTotal.innerText = exp.toLocaleString();
+profit.innerText = profitVal.toLocaleString();
+
+// ================= FIXED PROFIT WALLET LOGIC =================
+// RESET profit wallets first (IMPORTANT)
+wallets.reinvestment = 0;
+wallets.savings = 0;
+wallets.dividend = 0;
+wallets.learning = 0;
+
+if(profitVal > 0){
+wallets.reinvestment = profitVal * 0.40;
+wallets.savings = profitVal * 0.10;
+wallets.dividend = profitVal * 0.40;
+wallets.learning = profitVal * 0.10;
+}
+
+// ================= DISPLAY WALLETS =================
+prod.innerText = wallets.production.toLocaleString();
+res.innerText = wallets.reserve.toLocaleString();
+emg.innerText = wallets.emergency.toLocaleString();
+buf.innerText = wallets.buffer.toLocaleString();
+
+rein.innerText = wallets.reinvestment.toLocaleString();
+sav.innerText = wallets.savings.toLocaleString();
+div.innerText = wallets.dividend.toLocaleString();
+learn.innerText = wallets.learning.toLocaleString();
+
+// ================= TOTAL CASH =================
+let cash =
+wallets.production +
+wallets.reserve +
+wallets.emergency +
+wallets.buffer +
+wallets.reinvestment +
+wallets.savings +
+wallets.learning;
+
+cashTotal.innerText = cash.toLocaleString();
+
+// ================= BUDGET ALERT =================
+let totalBudget=plans.reduce((s,p)=>s+p.budget,0);
+
+alert.innerText = totalBudget>cash
+? "⚠️ Budget exceeds available cash"
+: "";
+
+runAI();
+}
+/* AI */
+function runAI(){
+
+let advice=[];
+
+let rev=transactions.filter(x=>x.type==="revenue").reduce((s,x)=>s+x.amount,0);
+let exp=transactions.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+
+if(exp>rev) advice.push("Expenses higher than revenue");
+if(wallets.emergency<10000) advice.push("Emergency fund low");
+
+plans.forEach(p=>{
+if(p.status==="Over Budget") advice.push("Overspending on "+p.item);
+});
+
+aiAdvice.innerHTML=advice.length?advice.join("<br>"):"System healthy";
+}
+
+/* INIT */
+renderTransactions();
+renderPlans();
+updateAll();
+
+</script>
+
+</body>
+</html>

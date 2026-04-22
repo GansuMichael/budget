@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gansu Wealth Dashboard - Full ERP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="gansu-logo.png">
+
+<style>
+body { font-family: Arial; background:#f4f6f9; margin:0; }
+.header {display:flex;align-items:center;background:#1e3d2f;color:white;padding:10px;gap:10px;}
+.header img{width:40px;}
+.container{padding:15px;}
+.box{background:white;padding:15px;margin-top:15px;border-radius:10px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+input,select,button{padding:10px;margin:5px 0;width:100%;}
+button{background:#1e3d2f;color:white;border:none;cursor:pointer;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{padding:8px;border-bottom:1px solid #ddd;}
+th{background:#1e3d2f;color:white;}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="gansu-logo.png">
+<h2>Full ERP Accounting System</h2>
+</div>
+
+<div class="container">
+
+<!-- TRANSACTIONS -->
+<div class="box">
+<h3>Transactions</h3>
+<input type="date" id="t_date">
+<select id="t_type">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+<option value="purchase">Purchase</option>
+<option value="sale">Sale</option>
+<option value="loan">Loan Received</option>
+<option value="repayment">Loan Repayment</option>
+</select>
+<input type="text" id="t_source" placeholder="Source">
+<input type="number" id="t_amount" placeholder="Amount">
+<input type="text" id="t_item" placeholder="Item (optional)">
+<input type="number" id="t_qty" placeholder="Qty (optional)">
+<button onclick="addTransaction()">Add</button>
+
+<table id="transactionTable"></table>
+</div>
+
+<!-- ASSETS -->
+<div class="box">
+<h3>Assets Register</h3>
+<input type="text" id="a_name" placeholder="Asset Name">
+<input type="number" id="a_value" placeholder="Value">
+<input type="number" id="a_rate" placeholder="Depreciation %">
+<input type="number" id="a_duration" placeholder="Duration (Years)">
+<button onclick="addAsset()">Add Asset</button>
+<table id="assetTable"></table>
+</div>
+
+<!-- LOANS -->
+<div class="box">
+<h3>Loan Management</h3>
+<input type="number" id="l_amount" placeholder="Loan Amount">
+<button onclick="addLoan()">Add Loan</button>
+
+<input type="number" id="r_amount" placeholder="Repayment Amount">
+<button onclick="repayLoan()">Repay Loan</button>
+
+<table id="loanTable"></table>
+</div>
+
+<!-- SUMMARY -->
+<div class="box grid">
+<div>Cash: <b id="cashTotal">0</b></div>
+<div>Assets: <b id="assetVal">0</b></div>
+<div>Loans: <b id="loanVal">0</b></div>
+</div>
+
+</div>
+
+<script>
+
+let transactions=[];
+let assets=[];
+let loans=[];
+
+let cash=0;
+let loanBalance=0;
+
+function addTransaction(){
+let t={
+ date:t_date.value,
+ type:t_type.value,
+ source:t_source.value,
+ amount:+t_amount.value||0,
+ item:t_item.value,
+ qty:+t_qty.value||0
+};
+if(!t.date||!t.amount)return;
+
+transactions.push(t);
+
+if(t.type==="loan"){
+cash+=t.amount;
+loanBalance+=t.amount;
+}
+
+if(t.type==="repayment"){
+cash-=t.amount;
+loanBalance-=t.amount;
+}
+
+if(t.type==="expense")cash-=t.amount;
+if(t.type==="revenue"||t.type==="sale")cash+=t.amount;
+
+updateAll();
+renderAll();
+}
+
+// ================= ASSET =================
+function addAsset(){
+assets.push({
+name:a_name.value,
+value:+a_value.value,
+rate:+a_rate.value,
+duration:+a_duration.value
+});
+renderAssets();
+updateAll();
+}
+
+function renderAssets(){
+let t=assetTable;
+t.innerHTML="<tr><th>Name</th><th>Value</th><th>Rate</th><th>Duration</th><th>Total Depreciation</th></tr>";
+
+assets.forEach(a=>{
+let depPerYear=a.value*(a.rate/100);
+let totalDep=depPerYear*(a.duration||1);
+
+if(totalDep>a.value) totalDep=a.value;
+
+let r=t.insertRow();
+r.innerHTML=`
+<td>${a.name}</td>
+<td>${a.value.toFixed(2)}</td>
+<td>${a.rate}%</td>
+<td>${a.duration} yrs</td>
+<td>${totalDep.toFixed(2)}</td>`;
+});
+}
+
+// ================= LOANS =================
+function addLoan(){
+let amt=+l_amount.value||0;
+if(!amt)return;
+loans.push({amount:amt});
+cash+=amt;
+loanBalance+=amt;
+renderLoans();
+updateAll();
+}
+
+function repayLoan(){
+let amt=+r_amount.value||0;
+if(!amt)return;
+cash-=amt;
+loanBalance-=amt;
+renderLoans();
+updateAll();
+}
+
+function renderLoans(){
+let t=loanTable;
+t.innerHTML="<tr><th>Amount</th></tr>";
+loans.forEach(l=>{
+let r=t.insertRow();
+r.innerHTML=`<td>${l.amount}</td>`;
+});
+}
+
+function renderAll(){
+renderTransactions();
+renderAssets();
+renderLoans();
+}
+
+function renderTransactions(){
+let t=transactionTable;
+t.innerHTML="<tr><th>Date</th><th>Type</th><th>Source</th><th>Amount</th><th>Item</th><th>Qty</th></tr>";
+transactions.forEach(x=>{
+let r=t.insertRow();
+r.innerHTML=`<td>${x.date}</td><td>${x.type}</td><td>${x.source}</td><td>${x.amount}</td><td>${x.item||""}</td><td>${x.qty||""}</td>`;
+});
+}
+
+function updateAll(){
+let assetTotal=assets.reduce((s,a)=>{
+let dep=(a.value*(a.rate/100))*(a.duration||1);
+if(dep>a.value) dep=a.value;
+return s+(a.value-dep);
+},0);
+
+cashTotal.innerText=cash.toFixed(2);
+assetVal.innerText=assetTotal.toFixed(2);
+loanVal.innerText=loanBalance.toFixed(2);
+}
+
+renderAll();
+updateAll();
+
+
+/* ================= CASHFLOW STATEMENT ================= */
+function updateCashflow(){
+
+let rev = 0;
+let exp = 0;
+
+transactions.forEach(t=>{
+    if(t.type === "revenue") rev += t.amount;
+    if(t.type === "expense") exp += t.amount;
+});
+
+let profit = rev - exp;
+
+// OPERATING CASHFLOW
+let operating = profit;
+
+// INVESTING CASHFLOW (placeholder: future asset purchases)
+let investing = transactions
+    .filter(t => t.type === "asset")
+    .reduce((s,t)=>s+t.amount,0) * -1;
+
+// FINANCING CASHFLOW (loans logic placeholder)
+let financing = transactions
+    .filter(t => t.type === "loan")
+    .reduce((s,t)=>s+t.amount,0);
+
+let netCashflow = operating + investing + financing;
+
+if(document.getElementById("cf_operating"))
+    cf_operating.innerText = operating.toLocaleString();
+
+if(document.getElementById("cf_investing"))
+    cf_investing.innerText = investing.toLocaleString();
+
+if(document.getElementById("cf_financing"))
+    cf_financing.innerText = financing.toLocaleString();
+
+if(document.getElementById("cf_net"))
+    cf_net.innerText = netCashflow.toLocaleString();
+}
+
+// AUTO REFRESH CASHFLOW AFTER ANY UPDATE
+updateCashflow();
+
+
+/* ================= BALANCE SHEET ================= */
+function updateBalanceSheet(){
+
+let receivables = transactions
+    .filter(t => t.type === "credit")
+    .reduce((s,t)=>s+t.amount,0);
+
+let payables = transactions
+    .filter(t => t.type === "payable")
+    .reduce((s,t)=>s+t.amount,0);
+
+let loans = transactions
+    .filter(t => t.type === "loan")
+    .reduce((s,t)=>s+t.amount,0);
+
+// CASH (from wallet system)
+let cash = 0;
+if(typeof wallets !== "undefined"){
+    cash = wallets.production + wallets.reserve + wallets.emergency + wallets.buffer + wallets.reinvestment + wallets.savings + wallets.dividend + wallets.learning;
+}
+
+let assets = cash + receivables;
+let liabilities = payables + loans;
+let equity = assets - liabilities;
+
+if(document.getElementById("bs_assets")) bs_assets.innerText = assets.toLocaleString();
+if(document.getElementById("bs_liabilities")) bs_liabilities.innerText = liabilities.toLocaleString();
+if(document.getElementById("bs_equity")) bs_equity.innerText = equity.toLocaleString();
+}
+
+/* AUTO RUN BALANCE SHEET WITH SYSTEM UPDATES */
+updateBalanceSheet();
+
+
+/* ================= PDF FINANCIAL REPORT EXPORT ================= */
+function exportFinancialPDF(){
+
+let reportWindow = window.open('', '_blank');
+
+let html = `
+<html>
+<head>
+<title>Financial Report</title>
+<style>
+body{font-family:Arial;padding:20px;}
+table{width:100%;border-collapse:collapse;}
+th,td{border:1px solid #ddd;padding:8px;}
+th{background:#1e3d2f;color:white;}
+</style>
+</head>
+<body>
+<h2>Financial Report</h2>
+
+<h3>Balance Sheet</h3>
+<p>Assets: ${document.getElementById('bs_assets')?.innerText||0}</p>
+<p>Liabilities: ${document.getElementById('bs_liabilities')?.innerText||0}</p>
+<p>Equity: ${document.getElementById('bs_equity')?.innerText||0}</p>
+
+<h3>Cash Flow</h3>
+<p>Operating: ${document.getElementById('cf_operating')?.innerText||0}</p>
+<p>Investing: ${document.getElementById('cf_investing')?.innerText||0}</p>
+<p>Financing: ${document.getElementById('cf_financing')?.innerText||0}</p>
+<p>Net: ${document.getElementById('cf_net')?.innerText||0}</p>
+
+<h3>Wallet Summary</h3>
+<p>Production: ${prod?.innerText||0}</p>
+<p>Reserve: ${res?.innerText||0}</p>
+<p>Emergency: ${emg?.innerText||0}</p>
+<p>Buffer: ${buf?.innerText||0}</p>
+<p>Savings: ${sav?.innerText||0}</p>
+<p>Reinvestment: ${rein?.innerText||0}</p>
+
+</body>
+</html>`;
+
+reportWindow.document.write(html);
+reportWindow.document.close();
+reportWindow.print();
+}
+
+/* AUTO ADD PDF BUTTON */
+window.onload = function(){
+let btn = document.createElement('button');
+btn.innerText = 'Export Financial PDF';
+btn.style.background = '#1e3d2f';
+btn.style.color = 'white';
+btn.style.padding = '10px';
+btn.style.marginTop = '10px';
+btn.onclick = exportFinancialPDF;
+
+document.body.prepend(btn);
+}
+
+
+/* ================= EXCEL EXPORT (CSV) ================= */
+function exportExcel(){
+
+let csv = "Date,Type,Source,Amount
+";
+transactions.forEach(t=>{
+    csv += `${t.date},${t.type},${t.source},${t.amount}
+`;
+});
+
+let blob = new Blob([csv], { type: 'text/csv' });
+let url = URL.createObjectURL(blob);
+
+let a = document.createElement('a');
+a.href = url;
+a.download = 'financial_report.csv';
+a.click();
+}
+
+/* ================= CHARTS DASHBOARD ================= */
+let incomeChart, walletChart;
+
+function loadCharts(){
+
+let incomeCanvas = document.getElementById('incomeChart');
+let walletCanvas = document.getElementById('walletChart');
+
+let revenue = transactions.filter(t=>t.type==='revenue').reduce((s,t)=>s+t.amount,0);
+let expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+
+incomeChart = new Chart(incomeCanvas, {
+    type: 'bar',
+    data: {
+        labels: ['Revenue','Expense'],
+        datasets: [{
+            label: 'Income Statement',
+            data: [revenue, expense]
+        }]
+    }
+});
+
+walletChart = new Chart(walletCanvas, {
+    type: 'pie',
+    data: {
+        labels: ['Production','Reserve','Emergency','Buffer','Savings','Reinvestment'],
+        datasets: [{
+            data: [
+                wallets.production,
+                wallets.reserve,
+                wallets.emergency,
+                wallets.buffer,
+                wallets.savings,
+                wallets.reinvestment
+            ]
+        }]
+    }
+});
+}
+
+/* ================= UPDATED WINDOW LOAD ================= */
+window.onload = function(){
+
+// PDF BUTTON
+let pdfBtn = document.createElement('button');
+pdfBtn.innerText = 'Export PDF Report';
+pdfBtn.onclick = exportFinancialPDF;
+document.body.prepend(pdfBtn);
+
+// EXCEL BUTTON
+let excelBtn = document.createElement('button');
+excelBtn.innerText = 'Export Excel (CSV)';
+excelBtn.onclick = exportExcel;
+document.body.prepend(excelBtn);
+
+// CHART SECTION
+let chartBox = document.createElement('div');
+chartBox.className = 'box';
+chartBox.innerHTML = `
+<h3>Analytics Dashboard</h3>
+<canvas id='incomeChart'></canvas>
+<canvas id='walletChart'></canvas>
+`;
+document.body.appendChild(chartBox);
+
+// LOAD CHART LIBRARY
+let s = document.createElement('script');
+s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+s.onload = loadCharts;
+document.head.appendChild(s);
+
+};
+
+
+
+/* ================= SAAS PLATFORM LAYER ================= */
+
+/*
+CORE SAAS FEATURES ADDED:
+1. Multi-user login (local demo auth)
+2. Organization (tenant) support
+3. Role-based access (admin / user)
+4. Subscription status (mock)
+5. User-scoped data storage
+*/
+
+/* ---------- SAAS STATE ---------- */
+let currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+
+let users = JSON.parse(localStorage.getItem('users') || '[]');
+
+function saveUsers(){
+    localStorage.setItem('users', JSON.stringify(users));
+}
+
+/* ---------- AUTH SYSTEM ---------- */
+function registerUser(){
+    let email = document.getElementById('auth_email').value;
+    let pass = document.getElementById('auth_pass').value;
+    let org = document.getElementById('auth_org').value;
+
+    if(!email || !pass) return alert('Fill all fields');
+
+    let user = {
+        email,
+        pass,
+        org,
+        role: 'admin',
+        subscription: 'trial'
+    };
+
+    users.push(user);
+    saveUsers();
+
+    alert('Account created. Please login.');
+}
+
+function loginUser(){
+    let email = document.getElementById('auth_email').value;
+    let pass = document.getElementById('auth_pass').value;
+
+    let found = users.find(u => u.email === email && u.pass === pass);
+
+    if(!found) return alert('Invalid login');
+
+    currentUser = found;
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+    document.getElementById('authBox').style.display = 'none';
+    document.getElementById('appBox').style.display = 'block';
+
+    alert('Welcome ' + currentUser.email);
+}
+
+/* ---------- TENANT DATA SCOPING ---------- */
+function getKey(key){
+    if(!currentUser) return key;
+    return currentUser.org + '_' + key;
+}
+
+/* override save for SaaS */
+function save(){
+    localStorage.setItem(getKey("transactions"), JSON.stringify(transactions));
+    localStorage.setItem(getKey("plans"), JSON.stringify(plans));
+    localStorage.setItem(getKey("wallets"), JSON.stringify(wallets));
+}
+
+/* ---------- SUBSCRIPTION CHECK ---------- */
+function checkSubscription(){
+    if(!currentUser) return;
+
+    if(currentUser.subscription === 'expired'){
+        alert('Subscription expired. Please renew.');
+        document.getElementById('appBox').style.display = 'none';
+    }
+}
+
+/* ---------- SAAS DASHBOARD INIT ---------- */
+window.addEventListener('load', function(){
+
+checkSubscription();
+
+if(!currentUser){
+    document.getElementById('authBox').style.display = 'block';
+    document.getElementById('appBox').style.display = 'none';
+}else{
+    document.getElementById('authBox').style.display = 'none';
+    document.getElementById('appBox').style.display = 'block';
+}
+
+});
+
+/* ================= END SAAS LAYER ================= */
+
+</script>
+
+<!-- ================= FINANCIAL DASHBOARD UI CARDS ================= -->
+<div class="box">
+<h3>Financial Dashboard</h3>
+<div class="grid">
+<div class="card">Assets: <b id="bs_assets">0</b></div>
+<div class="card">Liabilities: <b id="bs_liabilities">0</b></div>
+<div class="card">Equity: <b id="bs_equity">0</b></div>
+<div class="card">Operating CF: <b id="cf_operating">0</b></div>
+<div class="card">Investing CF: <b id="cf_investing">0</b></div>
+<div class="card">Financing CF: <b id="cf_financing">0</b></div>
+<div class="card">Net CF: <b id="cf_net">0</b></div>
+</div>
+</div>
+</body>
+</html>

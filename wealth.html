@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wealth Rule Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 20px;
+}
+
+h2 { color: #1e3d2f; }
+
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-left: 4px solid #1e3d2f;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Wealth Rule Engine System</h2>
+
+<!-- INPUT -->
+<div class="box">
+    <h3>Input Transaction</h3>
+
+    <input type="date" id="date">
+    
+    <select id="type">
+        <option value="investment">Investment Income</option>
+        <option value="revenue">Other Revenue</option>
+        <option value="expense">Expense</option>
+    </select>
+
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+
+    <button onclick="addTransaction()">Process</button>
+</div>
+
+<!-- SUMMARY -->
+<div class="box grid">
+    <div class="card">Total Investment Income: <strong id="investmentTotal">0</strong></div>
+    <div class="card">Total Revenue: <strong id="revenueTotal">0</strong></div>
+    <div class="card">Total Expenses: <strong id="expenseTotal">0</strong></div>
+    <div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- INVESTMENT ALLOCATION -->
+<div class="box">
+    <h3>Investment Allocation</h3>
+    <div class="grid">
+        <div class="card">Production (65%): <strong id="prod">0</strong></div>
+        <div class="card">Reserve (20%): <strong id="res">0</strong></div>
+        <div class="card">Emergency (10%): <strong id="emg">0</strong></div>
+        <div class="card">Buffer (5%): <strong id="buf">0</strong></div>
+    </div>
+</div>
+
+<!-- PROFIT ALLOCATION -->
+<div class="box">
+    <h3>Profit Allocation</h3>
+    <div class="grid">
+        <div class="card">Reinvestment (40%): <strong id="rein">0</strong></div>
+        <div class="card">Savings (10%): <strong id="sav">0</strong></div>
+        <div class="card">Dividend (40%): <strong id="div">0</strong></div>
+        <div class="card">Learning (10%): <strong id="learn">0</strong></div>
+    </div>
+</div>
+
+<script>
+
+let investment = 0;
+let revenue = 0;
+let expense = 0;
+
+function addTransaction() {
+
+    let type = document.getElementById("type").value;
+    let amount = parseFloat(document.getElementById("amount").value || 0);
+
+    if (amount <= 0) return alert("Enter valid amount");
+
+    // ========================
+    // INVESTMENT LOGIC
+    // ========================
+    if (type === "investment") {
+        investment += amount;
+
+        document.getElementById("prod").innerText = (investment * 0.65).toLocaleString();
+        document.getElementById("res").innerText = (investment * 0.20).toLocaleString();
+        document.getElementById("emg").innerText = (investment * 0.10).toLocaleString();
+        document.getElementById("buf").innerText = (investment * 0.05).toLocaleString();
+    }
+
+    // ========================
+    // REVENUE LOGIC
+    // ========================
+    if (type === "revenue") {
+        revenue += amount;
+    }
+
+    // ========================
+    // EXPENSE LOGIC
+    // ========================
+    if (type === "expense") {
+        expense += amount;
+    }
+
+    // ========================
+    // PROFIT CALCULATION
+    // ========================
+    let profit = revenue - expense;
+
+    document.getElementById("investmentTotal").innerText = investment.toLocaleString();
+    document.getElementById("revenueTotal").innerText = revenue.toLocaleString();
+    document.getElementById("expenseTotal").innerText = expense.toLocaleString();
+    document.getElementById("profit").innerText = profit.toLocaleString();
+
+    // ========================
+    // PROFIT ALLOCATION
+    // ========================
+    if (profit > 0) {
+        document.getElementById("rein").innerText = (profit * 0.40).toLocaleString();
+        document.getElementById("sav").innerText = (profit * 0.10).toLocaleString();
+        document.getElementById("div").innerText = (profit * 0.40).toLocaleString();
+        document.getElementById("learn").innerText = (profit * 0.10).toLocaleString();
+    } else {
+        document.getElementById("rein").innerText = 0;
+        document.getElementById("sav").innerText = 0;
+        document.getElementById("div").innerText = 0;
+        document.getElementById("learn").innerText = 0;
+    }
+}
+
+</script>
+
+</body>
+</html>

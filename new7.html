@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wealth Rule Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ICONS -->
+<link rel="icon" href="gansu-logo.png">
+<link rel="apple-touch-icon" href="gansu-logo.png">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+.header {
+    background: #1e3d2f;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+}
+
+.header img { width: 40px; }
+
+.container { padding: 15px; }
+
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-left: 4px solid #1e3d2f;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+}
+
+/* TABLE */
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+.total-row {
+    font-weight: bold;
+    background: #eee;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <img src="gansu-logo.png">
+    <h2>Wealth Dashboard</h2>
+</div>
+
+<div class="container">
+
+<!-- ================= TRANSACTION ================= -->
+<div class="box">
+<h3>Transactions</h3>
+
+<input type="date" id="date">
+<select id="type">
+<option value="investment">Investment</option>
+<option value="revenue">Revenue</option>
+<option value="expense">Expense</option>
+</select>
+
+<input type="text" id="source" placeholder="Source">
+<input type="number" id="amount" placeholder="Amount">
+
+<button onclick="addTransaction()">Add</button>
+
+<input type="date" id="t_start">
+<input type="date" id="t_end">
+<button onclick="filterTransactions()">Filter</button>
+<button onclick="resetTransactions()">Reset</button>
+<button onclick="printSection('transactionTable')">Print</button>
+
+<div class="table-wrap">
+<table id="transactionTable"></table>
+</div>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+<div class="card">Investment: <strong id="investmentTotal">0</strong></div>
+<div class="card">Revenue: <strong id="revenueTotal">0</strong></div>
+<div class="card">Expenses: <strong id="expenseTotal">0</strong></div>
+<div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ================= CASH ================= -->
+<div class="box">
+<h3>Total Cash</h3>
+<div class="card"><strong id="cashTotal">0</strong></div>
+</div>
+
+<div class="box">
+<div id="alert" class="alert"></div>
+</div>
+
+<!-- ================= RESOURCE ================= -->
+<div class="box">
+<h3>Resource Planning</h3>
+
+<input type="date" id="r_date">
+<input type="text" id="r_item" placeholder="Item">
+<input type="number" id="r_qty" placeholder="Qty">
+<input type="number" id="r_budget" placeholder="Budget">
+<input type="number" id="r_actual" placeholder="Actual">
+
+<button onclick="addPlan()">Add Plan</button>
+
+<input type="date" id="r_start">
+<input type="date" id="r_end">
+<button onclick="filterPlans()">Filter</button>
+<button onclick="resetPlans()">Reset</button>
+<button onclick="printSection('planTable')">Print</button>
+
+<div class="table-wrap">
+<table id="planTable"></table>
+</div>
+
+<h3>Total Budget: <span id="totalBudget">0</span></h3>
+</div>
+
+</div>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")||"[]");
+let plans = JSON.parse(localStorage.getItem("plans")||"[]");
+
+let investment=0, revenue=0, expense=0;
+
+/* ================= SAVE ================= */
+function save(){
+localStorage.setItem("transactions",JSON.stringify(transactions));
+localStorage.setItem("plans",JSON.stringify(plans));
+}
+
+/* ================= TRANSACTION ================= */
+function addTransaction(){
+
+let t={
+date:date.value,
+type:type.value,
+source:source.value,
+amount:parseFloat(amount.value||0)
+};
+
+if(!t.date||!t.source||t.amount<=0)return;
+
+transactions.push(t);
+save();
+renderTransactions(transactions);
+updateAll();
+}
+
+function renderTransactions(list){
+
+let table=transactionTable;
+let total=0;
+
+table.innerHTML=`
+<tr>
+<th>Date</th><th>Type</th><th>Source</th><th>Amount</th>
+</tr>`;
+
+list.forEach(t=>{
+total+=t.amount;
+let r=table.insertRow();
+r.innerHTML=`
+<td>${t.date}</td>
+<td>${t.type}</td>
+<td>${t.source}</td>
+<td>${t.amount}</td>`;
+});
+
+let tr=table.insertRow();
+tr.className="total-row";
+tr.innerHTML=`<td colspan="3">TOTAL</td><td>${total}</td>`;
+}
+
+function filterTransactions(){
+let f=transactions.filter(t=>
+(!t_start.value||t.date>=t_start.value)&&
+(!t_end.value||t.date<=t_end.value)
+);
+renderTransactions(f);
+}
+
+function resetTransactions(){
+transactions=[];
+save();
+renderTransactions([]);
+updateAll();
+}
+
+/* ================= PLAN ================= */
+function addPlan(){
+
+let p={
+date:r_date.value,
+item:r_item.value,
+qty:r_qty.value,
+budget:parseFloat(r_budget.value||0),
+actual:parseFloat(r_actual.value||0)
+};
+
+if(!p.date||!p.item)return;
+
+p.balance=p.budget-p.actual;
+
+plans.push(p);
+save();
+renderPlans(plans);
+updateAll();
+}
+
+function renderPlans(list){
+
+let table=planTable;
+let totalB=0,totalA=0,totalBal=0;
+
+table.innerHTML=`
+<tr>
+<th>Date</th><th>Item</th><th>Qty</th><th>Budget</th><th>Actual</th><th>Balance</th>
+</tr>`;
+
+list.forEach(p=>{
+totalB+=p.budget;
+totalA+=p.actual;
+totalBal+=p.balance;
+
+let r=table.insertRow();
+r.innerHTML=`
+<td>${p.date}</td>
+<td>${p.item}</td>
+<td>${p.qty}</td>
+<td>${p.budget}</td>
+<td>${p.actual}</td>
+<td>${p.balance}</td>`;
+});
+
+let tr=table.insertRow();
+tr.className="total-row";
+tr.innerHTML=`
+<td colspan="3">TOTAL</td>
+<td>${totalB}</td>
+<td>${totalA}</td>
+<td>${totalBal}</td>`;
+
+totalBudget.innerText=totalB;
+}
+
+function filterPlans(){
+let f=plans.filter(p=>
+(!r_start.value||p.date>=r_start.value)&&
+(!r_end.value||p.date<=r_end.value)
+);
+renderPlans(f);
+}
+
+function resetPlans(){
+plans=[];
+save();
+renderPlans([]);
+}
+
+/* ================= CALC ================= */
+function updateAll(){
+
+// RESET TOTALS
+investment = 0;
+revenue = 0;
+expense = 0;
+
+// ================= CALCULATE TOTALS =================
+transactions.forEach(t=>{
+    if(t.type==="investment") investment += t.amount;
+    if(t.type==="revenue") revenue += t.amount;
+    if(t.type==="expense") expense += t.amount;
+});
+
+// ================= PROFIT =================
+let profit = revenue - expense;
+
+// DISPLAY MAIN TOTALS
+investmentTotal.innerText = investment.toLocaleString();
+revenueTotal.innerText = revenue.toLocaleString();
+expenseTotal.innerText = expense.toLocaleString();
+profit.innerText = profit.toLocaleString();
+
+// ================= INVESTMENT ALLOCATION =================
+let production = investment * 0.65;
+let reserve = investment * 0.20;
+let emergency = investment * 0.10;
+let buffer = investment * 0.05;
+
+prod.innerText = production.toLocaleString();
+res.innerText = reserve.toLocaleString();
+emg.innerText = emergency.toLocaleString();
+buf.innerText = buffer.toLocaleString();
+
+// ================= PROFIT ALLOCATION =================
+let reinvestment = 0;
+let savings = 0;
+let dividend = 0;
+let learning = 0;
+
+if(profit > 0){
+    reinvestment = profit * 0.40;
+    savings = profit * 0.10;
+    dividend = profit * 0.40;
+    learning = profit * 0.10;
+}
+
+// UPDATE UI
+rein.innerText = reinvestment.toLocaleString();
+sav.innerText = savings.toLocaleString();
+div.innerText = dividend.toLocaleString();
+learn.innerText = learning.toLocaleString();
+
+// ================= TOTAL CASH (CORRECT LOGIC) =================
+// savings pool = savings + learning + emergency + buffer + reserve
+let savingsPool = savings + learning + emergency + buffer + reserve;
+
+// total cash = savings pool + production + reinvestment
+let totalCash = savingsPool + production + reinvestment;
+
+cashTotal.innerText = totalCash.toLocaleString();
+
+// ================= AI ALERT =================
+let totalBudgetVal = plans.reduce((s,p)=>s+p.budget,0);
+
+alert.innerText = totalBudgetVal > totalCash
+    ? "⚠️ YOU ARE BUDGETING ABOVE AVAILABLE CASH"
+    : "";
+}
+
+/* ================= PRINT ================= */
+function printSection(id){
+let content=document.getElementById(id).outerHTML;
+let w=window.open();
+w.document.write(content);
+w.print();
+w.close();
+}
+
+/* ================= INIT ================= */
+renderTransactions(transactions);
+renderPlans(plans);
+updateAll();
+
+</script>
+
+</body>
+</html>

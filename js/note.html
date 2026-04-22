@@ -1,0 +1,72 @@
+poultry-system/
+│
+├── index.html            (Dashboard)
+├── records.html          (Poultry records)
+├── income.html           (Income statement)
+├── payroll.html          (Payroll)
+├── tax.html              (Tax page)
+│
+├── js/
+│   ├── storage.js        (central data system)
+│   ├── records.js        (record page logic)
+│   ├── dashboard.js      (dashboard logic)
+│   ├── income.js         (income logic)
+│   ├── payroll.js        (payroll logic)
+│   └── tax.js            (tax logic)
+│
+├── css/
+│   └── style.css
+│
+└── assets/
+    └── logo.png
+
+// every page use
+let farmData = getFarmData();
+
+// record.html
+<script src="js/storage.js"></script>
+<script src="js/records.js"></script>
+
+// dashboard.html
+<script src="js/storage.js"></script>
+<script src="js/dashboard.js"></script>
+
+// income.html
+<script src="js/storage.js"></script>
+<script src="js/income.js"></script>
+
+// payroll.html
+<script src="js/storage.js"></script>
+<script src="js/payroll.js"></script>
+
+// tax.html
+<script src="js/storage.js"></script>
+<script src="js/tax.js"></script>
+
+// saving the record2
+function savePoultryRecord() {
+
+  let farmData = JSON.parse(localStorage.getItem('farmData')) || {
+    poultryRecords: [],
+    expenses: [],
+    payroll: [],
+    sales: []
+  };
+
+  let record = {
+    id: Date.now(),
+    date: document.getElementById('date').value,
+    birds: Number(document.getElementById('birds').value),
+    feed: Number(document.getElementById('feed').value),
+    cost: Number(document.getElementById('cost').value)
+  };
+
+  farmData.poultryRecords.push(record);
+
+  localStorage.setItem('farmData', JSON.stringify(farmData));
+
+  alert("Saved!");
+}
+
+//now every pages use this after the above saved
+let farmData = JSON.parse(localStorage.getItem('farmData')) || {};

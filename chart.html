@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wealth Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    background: #f4f6f9;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 240px;
+    background: #1e3d2f;
+    color: white;
+    height: 100vh;
+    padding: 20px;
+}
+
+.sidebar a {
+    display: block;
+    color: white;
+    margin: 10px 0;
+    padding: 10px;
+    text-decoration: none;
+    border-radius: 8px;
+}
+.sidebar a:hover { background: #2e5c45; }
+
+/* MAIN */
+.main { flex: 1; padding: 20px; }
+
+/* TOP */
+.topnav {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+/* CARDS */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+.card {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+}
+
+/* FORM */
+.form-box {
+    background: white;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 12px;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+    background: white;
+}
+th, td {
+    padding: 10px;
+}
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+/* CHART */
+.chart-container {
+    background: white;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>💼 WealthOS</h2>
+    <a href="#">Dashboard</a>
+    <a href="#">Income</a>
+    <a href="#">Expenses</a>
+</div>
+
+<div class="main">
+
+<div class="topnav">
+    <h2>Dashboard</h2>
+    <div>👤 Admin</div>
+</div>
+
+<!-- KPI -->
+<div class="cards">
+    <div class="card"><h3>Income</h3><p id="income">0</p></div>
+    <div class="card"><h3>Expenses</h3><p id="expenses">0</p></div>
+    <div class="card"><h3>Profit</h3><p id="profit">0</p></div>
+</div>
+
+<!-- INPUT FORM -->
+<div class="form-box">
+    <h3>Add Transaction</h3>
+    <input type="date" id="date">
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+    <button onclick="addTransaction()">Add</button>
+</div>
+
+<!-- CHART -->
+<div class="chart-container">
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- TABLE -->
+<table id="table">
+    <tr>
+        <th>Date</th>
+        <th>Type</th>
+        <th>Source</th>
+        <th>Amount</th>
+    </tr>
+</table>
+
+</div>
+
+<script>
+let income = 0;
+let expenses = 0;
+
+const ctx = document.getElementById('chart').getContext('2d');
+
+const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Income', 'Expenses'],
+        datasets: [{
+            label: 'Money Flow',
+            data: [0, 0]
+        }]
+    }
+});
+
+function updateUI() {
+    document.getElementById('income').innerText = income.toLocaleString();
+    document.getElementById('expenses').innerText = expenses.toLocaleString();
+    document.getElementById('profit').innerText = (income - expenses).toLocaleString();
+
+    chart.data.datasets[0].data = [income, expenses];
+    chart.update();
+}
+
+function addTransaction() {
+    let date = document.getElementById('date').value;
+    let type = document.getElementById('type').value;
+    let source = document.getElementById('source').value;
+    let amount = parseFloat(document.getElementById('amount').value || 0);
+
+    if (!date || !source || amount <= 0) {
+        alert("Fill all fields correctly");
+        return;
+    }
+
+    if (type === 'income') {
+        income += amount;
+    } else {
+        expenses += amount;
+    }
+
+    let table = document.getElementById('table');
+    let row = table.insertRow();
+
+    row.insertCell(0).innerText = date;
+    row.insertCell(1).innerText = type;
+    row.insertCell(2).innerText = source;
+    row.insertCell(3).innerText = amount.toLocaleString();
+
+    updateUI();
+
+    // RESET FORM
+    document.getElementById('source').value = "";
+    document.getElementById('amount').value = "";
+}
+
+updateUI();
+</script>
+
+</body>
+</html>

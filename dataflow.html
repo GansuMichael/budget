@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Poultry Data Flow Demo</title>
+<style>
+body{font-family:Arial;background:#f4f6f9;padding:20px}
+.card{background:#fff;padding:15px;margin-bottom:15px;border-radius:10px}
+input{padding:8px;margin:5px;width:180px}
+button{padding:10px;background:#2e7d32;color:#fff;border:none;border-radius:5px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#2e7d32;color:#fff}
+</style>
+</head>
+<body>
+
+<h2>Poultry System (Full Data Flow)</h2>
+
+<!-- STEP 1: INPUT -->
+<div class="card">
+<h3>Step 1: Enter Data</h3>
+<input type="date" id="date">
+<input type="number" id="birds" placeholder="Birds">
+<input type="number" id="feed" placeholder="Feed">
+<input type="number" id="weight" placeholder="Weight">
+<input type="number" id="cost" placeholder="Cost">
+<br>
+<button onclick="addRecord()">Add Record</button>
+</div>
+
+<!-- STEP 2: ARRAY VIEW -->
+<div class="card">
+<h3>Step 2: Array (Memory View)</h3>
+<pre id="arrayView"></pre>
+</div>
+
+<!-- STEP 3: STORAGE VIEW -->
+<div class="card">
+<h3>Step 3: localStorage (Raw Data)</h3>
+<pre id="storageView"></pre>
+</div>
+
+<!-- STEP 4: DISPLAY TABLE -->
+<div class="card">
+<h3>Step 4: Display Table</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th><th>Birds</th><th>Feed</th><th>Weight</th><th>Cost</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<!-- STEP 5: ANALYTICS -->
+<div class="card">
+<h3>Step 5: Analytics</h3>
+<p>Total Feed: <span id="totalFeed">0</span></p>
+<p>Total Cost: <span id="totalCost">0</span></p>
+<p>FCR: <span id="fcr">0</span></p>
+</div>
+
+<script>
+
+function addRecord(){
+
+  // STEP A: Get existing array
+  let records = JSON.parse(localStorage.getItem('records')) || [];
+
+  // STEP B: Collect input and convert to object
+  let record = {
+    date: document.getElementById('date').value,
+    birds: Number(document.getElementById('birds').value),
+    feed: Number(document.getElementById('feed').value),
+    weight: Number(document.getElementById('weight').value),
+    cost: Number(document.getElementById('cost').value)
+  };
+
+  // STEP C: Push into array
+  records.push(record);
+
+  // STEP D: Save to localStorage
+  localStorage.setItem('records', JSON.stringify(records));
+
+  // STEP E: Refresh UI
+  render();
+}
+
+function render(){
+
+  let records = JSON.parse(localStorage.getItem('records')) || [];
+
+  // SHOW ARRAY
+  document.getElementById('arrayView').innerText = JSON.stringify(records, null, 2);
+
+  // SHOW STORAGE RAW
+  document.getElementById('storageView').innerText = localStorage.getItem('records');
+
+  // TABLE
+  let table = document.getElementById('tableBody');
+  table.innerHTML = '';
+
+  records.forEach(r => {
+    table.innerHTML += `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.birds}</td>
+        <td>${r.feed}</td>
+        <td>${r.weight}</td>
+        <td>${r.cost}</td>
+      </tr>
+    `;
+  });
+
+  // ANALYTICS USING REDUCE
+  let summary = records.reduce((acc, r) => {
+    acc.feed += r.feed;
+    acc.cost += r.cost;
+    acc.weightGain += (r.birds * r.weight);
+    return acc;
+  }, {feed:0, cost:0, weightGain:0});
+
+  let fcr = summary.feed / (summary.weightGain || 1);
+
+  document.getElementById('totalFeed').innerText = summary.feed;
+  document.getElementById('totalCost').innerText = summary.cost;
+  document.getElementById('fcr').innerText = fcr.toFixed(2);
+}
+
+render();
+
+</script>
+
+</body>
+</html>

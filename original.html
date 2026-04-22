@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wealth Rule Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    padding: 20px;
+}
+
+h2 { color: #1e3d2f; }
+
+.box {
+    background: white;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: #fff;
+    padding: 10px;
+    border-left: 4px solid #1e3d2f;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<h2>💼 Wealth Rule Engine System</h2>
+
+<!-- ================= INPUT ================= -->
+<div class="box">
+    <h3>Input Transaction</h3>
+
+    <input type="date" id="date">
+
+    <select id="type">
+        <option value="investment">Investment Income</option>
+        <option value="revenue">Other Revenue</option>
+        <option value="expense">Expense</option>
+    </select>
+
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+
+    <button onclick="addTransaction()">Process</button>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div class="box grid">
+    <div class="card">Investment: <strong id="investmentTotal">0</strong></div>
+    <div class="card">Revenue: <strong id="revenueTotal">0</strong></div>
+    <div class="card">Expenses: <strong id="expenseTotal">0</strong></div>
+    <div class="card">Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ================= TOTAL CASH CARD ================= -->
+<div class="box">
+    <h3>Total Cash Available</h3>
+    <div class="card">
+        <strong id="cashTotal">0</strong>
+    </div>
+</div>
+
+<!-- ================= ALERT ================= -->
+<div class="box">
+    <div id="alert" class="alert"></div>
+</div>
+
+<!-- ================= INVESTMENT ALLOCATION ================= -->
+<div class="box">
+    <h3>Investment Allocation</h3>
+    <div class="grid">
+        <div class="card">Production (65%): <strong id="prod">0</strong></div>
+        <div class="card">Reserve (20%): <strong id="res">0</strong></div>
+        <div class="card">Emergency (10%): <strong id="emg">0</strong></div>
+        <div class="card">Buffer (5%): <strong id="buf">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= PROFIT ALLOCATION ================= -->
+<div class="box">
+    <h3>Profit Allocation</h3>
+    <div class="grid">
+        <div class="card">Reinvestment (40%): <strong id="rein">0</strong></div>
+        <div class="card">Savings (10%): <strong id="sav">0</strong></div>
+        <div class="card">Dividend (40%): <strong id="div">0</strong></div>
+        <div class="card">Learning (10%): <strong id="learn">0</strong></div>
+    </div>
+</div>
+
+<!-- ================= RESOURCE PLANNING ================= -->
+<div class="box">
+    <h3>Resource Planning</h3>
+
+    <input type="date" id="r_date">
+    <input type="text" id="r_item" placeholder="Items">
+    <input type="number" id="r_qty" placeholder="Quantity">
+    <input type="number" id="r_budget" placeholder="Budgeted Amount">
+    <input type="number" id="r_actual" placeholder="Actual Amount">
+
+    <button onclick="addPlan()">Add Plan</button>
+
+    <table id="table">
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    </table>
+
+    <h3>Total Budget: <span id="totalBudget">0</span></h3>
+</div>
+
+<script>
+
+let investment = 0;
+let revenue = 0;
+let expense = 0;
+let plans = [];
+
+// ================= ADD TRANSACTION =================
+function addTransaction() {
+
+    let type = document.getElementById("type").value;
+    let amount = parseFloat(document.getElementById("amount").value || 0);
+
+    if (amount <= 0) return alert("Enter valid amount");
+
+    if (type === "investment") investment += amount;
+    if (type === "revenue") revenue += amount;
+    if (type === "expense") expense += amount;
+
+    updateAll();
+}
+
+// ================= TOTAL CASH =================
+function getCash() {
+
+    let savings =
+        (parseFloat(document.getElementById("sav").innerText || 0)) +
+        (parseFloat(document.getElementById("learn").innerText || 0)) +
+        (parseFloat(document.getElementById("emg").innerText || 0)) +
+        (parseFloat(document.getElementById("buf").innerText || 0)) +
+        (parseFloat(document.getElementById("res").innerText || 0));
+
+    let production = investment * 0.65;
+    let reinvestment = parseFloat(document.getElementById("rein").innerText || 0);
+
+    return savings + production + reinvestment;
+}
+
+// ================= UPDATE SYSTEM =================
+function updateAll() {
+
+    let profit = revenue - expense;
+
+    document.getElementById("investmentTotal").innerText = investment.toLocaleString();
+    document.getElementById("revenueTotal").innerText = revenue.toLocaleString();
+    document.getElementById("expenseTotal").innerText = expense.toLocaleString();
+    document.getElementById("profit").innerText = profit.toLocaleString();
+
+    // INVESTMENT ALLOCATION
+    document.getElementById("prod").innerText = (investment * 0.65).toLocaleString();
+    document.getElementById("res").innerText = (investment * 0.20).toLocaleString();
+    document.getElementById("emg").innerText = (investment * 0.10).toLocaleString();
+    document.getElementById("buf").innerText = (investment * 0.05).toLocaleString();
+
+    // PROFIT ALLOCATION
+    if (profit > 0) {
+        document.getElementById("rein").innerText = (profit * 0.40).toLocaleString();
+        document.getElementById("sav").innerText = (profit * 0.10).toLocaleString();
+        document.getElementById("div").innerText = (profit * 0.40).toLocaleString();
+        document.getElementById("learn").innerText = (profit * 0.10).toLocaleString();
+    }
+
+    let cash = getCash();
+    document.getElementById("cashTotal").innerText = cash.toLocaleString();
+
+    checkBudget(cash);
+}
+
+// ================= RESOURCE PLANNING =================
+function addPlan() {
+
+    let date = r_date.value;
+    let item = r_item.value;
+    let qty = parseFloat(r_qty.value || 0);
+    let budget = parseFloat(r_budget.value || 0);
+    let actual = parseFloat(r_actual.value || 0);
+
+    if (!date || !item || budget <= 0) return alert("Fill correctly");
+
+    let balance = budget - actual;
+
+    plans.push({ date, item, qty, budget, actual, balance });
+
+    renderTable();
+    updateAll();
+}
+
+// ================= TABLE =================
+function renderTable() {
+
+    let table = document.getElementById("table");
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Budget</th>
+            <th>Actual</th>
+            <th>Balance</th>
+        </tr>
+    `;
+
+    let totalBudget = 0;
+
+    plans.forEach(p => {
+
+        totalBudget += p.budget;
+
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${p.date}</td>
+            <td>${p.item}</td>
+            <td>${p.qty}</td>
+            <td>${p.budget.toLocaleString()}</td>
+            <td>${p.actual.toLocaleString()}</td>
+            <td>${p.balance.toLocaleString()}</td>
+        `;
+    });
+
+    document.getElementById("totalBudget").innerText = totalBudget.toLocaleString();
+}
+
+// ================= AI BUDGET CHECK =================
+function checkBudget(cash) {
+
+    let totalBudget = plans.reduce((s, p) => s + p.budget, 0);
+
+    if (totalBudget > cash) {
+        document.getElementById("alert").innerText =
+            "⚠️ YOU ARE BUDGETING ABOVE THE AVAILABLE CASH";
+    } else {
+        document.getElementById("alert").innerText = "";
+    }
+}
+
+</script>
+
+</body>
+</html>

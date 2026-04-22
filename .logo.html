@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- FAVICON -->
+<link rel="icon" href="gansu-logo.png">
+
+<title>Gansu Wealth System</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f9;
+    margin: 0;
+}
+
+/* HEADER */
+.header {
+    background: #1e3d2f;
+    color: white;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header img {
+    width: 40px;
+    height: 40px;
+}
+
+/* CONTAINER */
+.container {
+    padding: 15px;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.box {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+/* INPUT */
+input, select, button {
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+/* BUTTON COLORS */
+button {
+    background: #1e3d2f;
+    color: white;
+    border: none;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 8px;
+}
+
+th {
+    background: #1e3d2f;
+    color: white;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+    .header h2 {
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <img src="gansu-logo.png" alt="logo">
+    <h2>Gansu Wealth System</h2>
+</div>
+
+<div class="container">
+
+<p><i>If you don’t control money, money will control you.</i></p>
+
+<!-- INPUT -->
+<div class="box">
+    <h3>Add Transaction</h3>
+    <input type="date" id="date">
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+    <input type="text" id="source" placeholder="Source">
+    <input type="number" id="amount" placeholder="Amount">
+    <button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<!-- FILTER -->
+<div class="box">
+    <h3>Filter by Date</h3>
+    <input type="date" id="startDate">
+    <input type="date" id="endDate">
+    <button onclick="filterData()">Apply Filter</button>
+</div>
+
+<!-- ACTIONS -->
+<div class="box">
+    <button onclick="window.print()">🖨️ Print</button>
+    <button onclick="resetData()">🔄 Reset All Data</button>
+</div>
+
+<!-- KPI -->
+<div class="box grid">
+    <div>Income: <strong id="income">0</strong></div>
+    <div>Expenses: <strong id="expenses">0</strong></div>
+    <div>Profit: <strong id="profit">0</strong></div>
+</div>
+
+<!-- ALLOCATION -->
+<div class="box grid">
+    <div>Production: <strong id="production">0</strong></div>
+    <div>Reserve: <strong id="reserve">0</strong></div>
+    <div>Emergency: <strong id="emergency">0</strong></div>
+    <div>Buffer: <strong id="buffer">0</strong></div>
+</div>
+
+<!-- PROFIT -->
+<div class="box grid">
+    <div>Reinvest: <strong id="reinvest">0</strong></div>
+    <div>Savings: <strong id="savings">0</strong></div>
+    <div>Personal: <strong id="personal">0</strong></div>
+    <div>Learning: <strong id="learning">0</strong></div>
+</div>
+
+<!-- CHART -->
+<div class="box">
+    <canvas id="chart"></canvas>
+</div>
+
+<!-- TABLE -->
+<div class="box">
+    <table id="table">
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+</div>
+
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+let filtered = [...transactions];
+
+const chart = new Chart(document.getElementById("chart"), {
+    type: 'bar',
+    data: {
+        labels: ['Income', 'Expenses'],
+        datasets: [{ data: [0,0] }]
+    }
+});
+
+function saveData() {
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+}
+
+function addTransaction() {
+    let t = {
+        date: date.value,
+        type: type.value,
+        source: source.value,
+        amount: parseFloat(amount.value || 0)
+    };
+
+    if (!t.date || !t.source || t.amount <= 0) return alert("Fill correctly");
+
+    transactions.push(t);
+    saveData();
+    filtered = [...transactions];
+    updateUI();
+}
+
+function filterData() {
+    let start = startDate.value;
+    let end = endDate.value;
+
+    filtered = transactions.filter(t => {
+        return (!start || t.date >= start) && (!end || t.date <= end);
+    });
+
+    updateUI();
+}
+
+function resetData() {
+    if (confirm("Delete all data?")) {
+        transactions = [];
+        filtered = [];
+        saveData();
+        updateUI();
+    }
+}
+
+function updateUI() {
+    let income = 0, expenses = 0;
+
+    table.innerHTML = `
+        <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Source</th>
+            <th>Amount</th>
+        </tr>`;
+
+    filtered.forEach(t => {
+        if (t.type === "income") income += t.amount;
+        else expenses += t.amount;
+
+        let row = table.insertRow();
+        row.innerHTML = `
+            <td>${t.date}</td>
+            <td>${t.type}</td>
+            <td>${t.source}</td>
+            <td>${t.amount.toLocaleString()}</td>`;
+    });
+
+    let profit = income - expenses;
+
+    incomeEl.innerText = income.toLocaleString();
+    expensesEl.innerText = expenses.toLocaleString();
+    profitEl.innerText = profit.toLocaleString();
+
+    production.innerText = (income * 0.65).toLocaleString();
+    reserve.innerText = (income * 0.20).toLocaleString();
+    emergency.innerText = (income * 0.10).toLocaleString();
+    buffer.innerText = (income * 0.05).toLocaleString();
+
+    if (profit > 0) {
+        reinvest.innerText = (profit * 0.50).toLocaleString();
+        savings.innerText = (profit * 0.20).toLocaleString();
+        personal.innerText = (profit * 0.20).toLocaleString();
+        learning.innerText = (profit * 0.10).toLocaleString();
+    } else {
+        reinvest.innerText = savings.innerText = personal.innerText = learning.innerText = 0;
+    }
+
+    chart.data.datasets[0].data = [income, expenses];
+    chart.update();
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
